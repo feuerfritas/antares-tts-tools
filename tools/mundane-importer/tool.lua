@@ -711,6 +711,20 @@ local PANEL = { position = "0 450 -5", rotation = "0 0 180", scale = "1 1 1" }
 local TEMPLATES_URL = ""
 local TEMPLATES_SOON = "...coming soon"
 local CHANGELOG = {
+{ version = "3.3.0", note = "Major Update", changes = {
+'Spyrer special abilities (invulerable saves)',
+'Rerolls reworked and Reroll/Modifier to Wound added',
+'Performance improvements / faster loading',
+'Game-setup like Deployment Zone, Crew Table, etc. now manually selectable',
+} },
+{ version = "3.2.0", note = "Major Update", changes = {
+'New "Wnd" column on weapon profiles: a modifier to wound rolls, set like Hit',
+'Middle click Hit / Wnd: "RR to Hit once" / "RR 1s to Hit" (Wound the same)',
+'"RR 1s" re-rolls every natural 1, "once" only the first failed roll',
+'"once" counts for the whole attack, every target of a Template included',
+'Chat says "(RR to Hit used)" only when the re-roll was needed',
+'Narrower weapon popups'
+} },
 { version = "3.0.0", note = "Huge Update", changes = {
 "Full Template, Blast and Unstable attacks support (+Homebrew option for unstable)",
 "Dice effect tags (Shred, Blaze, Rending...) and much better chat messages",
@@ -718,16 +732,6 @@ local CHANGELOG = {
 "Custom backgrounds for the UI: PNGs with transparency, any image height (they work now)",
 "Online reference page for all supported abilities, rules, skills and traits (also on the Controller)",
 "Many smaller fixes and readability improvements"
-} },
-{ version = "2.2.1", note = "Minor Update", changes = {"UI-Overhaul for the Mundane Controller"
-} },
-{ version = "2.2.0", note = "Major Update", changes = {"Improvements and accessibility for various actions and rolls", "Added deployment zones / setup helper"
-} },
-{ version = "2.1.2", note = "Minor Update", changes = {"Cover save fix"
-} },
-{ version = "2.1.1", note = "Minor Update", changes = {"Added Knockback(X+) and Bio-Booster support"
-} },
-{ version = "2.1.0", note = "Major Update", changes = {"Added auto-update feature (use !update in the chat)."
 } },
 { version = "2.0.0", note = "Mundane Importer (N26) release", changes = {
 } },
@@ -830,6 +834,7 @@ local FIELD_LABELS = {
 { label = "Skills", key = "skills" },
 { label = "Wargear", key = "wargear" },
 { label = "Rules", key = "rules" },
+{ label = "Note", key = "note" },
 }
 local STAT_HEADER = "^M%s+WS%s+BS%s+S%s+T%s+W%s+I%s+A%s+Sv%s+Ld"
 local WEAP_HEADER = "^Weapon%s+SR"
@@ -1184,6 +1189,7 @@ name = f.name, rank = rank or "None", ftype = ftype ~= "" and ftype or "None", c
 role = f.role, rating = f.rating,
 skills = f.skills or "", wargear = f.wargear or "",
 rules = f.rules,
+note = f.note,
 stats = stats, weapons = weapons,
 }
 end
@@ -2155,6 +2161,7 @@ faceSmooth = 0.05,
 faceIdle = 0.1,
 faceEvery = 0.04,
 faceStep = 1,
+placeEvery = 3,
 yaw = 0,
 seatDelay = 0.5,
 joinDelay = 3,
@@ -2193,8 +2200,8 @@ smokeShow = 4.5,
 twinAsk = "Twin-Linked: Re-roll?",
 cloakAsk = "Did the target move?",
 jumpAsk = "Activate Jump Booster?",
+chemsAsk = "Use Combat Chems?",
 jumpDownAsk = "Jumping down?",
-flyAsk = "Flying, continue?",
 voidAsk = "Target has Void Soul",
 disruptAsk = "Disrupt Power?",
 disruptWait = "Awaiting Disruption",
@@ -2320,6 +2327,7 @@ diceConc = "#4A78D8",
 diceBlaze = "#FFD54A",
 diceBreach = "#3B5BFF",
 diceWasted = "#C9B037",
+diceInv = "#8FD8FF",
 diceTagInk = "#141210",
 }
 local LOOKS_SHADES = {
@@ -2623,9 +2631,29 @@ statuses = { "active", "suppressed" } },
 { name = "Vox Array", desc = "", costs = { group_activation = "F" } },
 { name = "Magnacles", desc = "", action = "D", type = "close", label = "Restrain",
 statuses = { "engaged" }, restrain = { test = "agility", fail = "webbed", freeBy = "S" } },
+{ name = "Orrus Hunting Rig", desc = "", tierInv = { 6, 5, 4 } },
+{ name = "Sovereign Hunting Rig", desc = "", tierInv = { 6, 5 } },
+{ name = "Yeld Hunting Rig", desc = "", tierCover = { tier = 2, bonus = 1 } },
 { name = "Corpse Grinder Cult Icon", desc = "", action = "S", type = "utility", label = "Enrage",
 statuses = { "active" },
 enrage = { range = 6, dice = 3, stat = "M", needReady = true, needStatus = "active" } },
+}
+RULES.abilities = {
+{ name = "Frenzied", desc = "", condition = "frenzy" },
+{ name = "Fear Inducing", desc = "", condition = "fearsome" },
+{ name = "Precognition", desc = "", inv = 4, invTag = { tag = "caryatid prime", inv = 3 } },
+{ name = "Poison Blood", desc = "", toxinReroll = 1 },
+{ name = "Regenerate", desc = "", action = "S", type = "utility", statuses = { "active" },
+regen = { roll = 4, heal = 1 } },
+{ name = "Lands On Their Feet", desc = "", aka = { "Lands On Its Feet" }, fallLess = 3 },
+{ name = "Combat Chems Stash", desc = "", aka = { "Combat Chem Stash" },
+chems = { dice = 3, stat = "A", low = 1, set = 1 } },
+{ name = "Rule Of Iron", desc = "", bottleReroll = true },
+{ name = "Erratic Movement", desc = "", erratic = { stat = "M", base = 3, dice = 3 } },
+{ name = "Ambush Predator", desc = "", action = "D", type = "utility", label = "Fade", statuses = { "active" } },
+{ name = "Small Target", desc = "", smallTarget = -1 },
+{ name = "Ashwing Lure", desc = "", action = "S", type = "utility", label = "Deploy Lure",
+statuses = { "active" } },
 }
 RULES.accessories = {
 { name = "Focusing Crystal" },
@@ -2743,6 +2771,7 @@ knockback = 1,
 rapidOneHit = false,
 unstableAll = true,
 saveFails = 2,
+weaponInv = { { name = "Mirror Shield", tierInv = { false, 6, 6, 5 } } },
 coverShort = 1,
 coverLong = 2,
 coverTemplate = 1,
@@ -2757,7 +2786,7 @@ RULES.PARTS = {
 actionTypes = "map", actions = "key", statusActions = "map", conditions = "key",
 skills = "name", wargear = "name", statRolls = "map", limits = "map",
 traits = "map", injury = "map", injuryDice = "list", firepower = "list",
-cfg = "values", accessories = "name",
+cfg = "values", accessories = "name", abilities = "name",
 }
 function RULES.copy(v)
 if type(v) ~= "table" then return v end
@@ -2870,6 +2899,7 @@ local CONDITIONS, SKILLS, WARGEAR = RULES.conditions, RULES.skills, RULES.wargea
 local SKILL = {}
 local PROFILE_COLS = {
 { key = "Hit", fit = "+0" },
+{ key = "Wnd", fit = "+0" },
 { key = "SR", fit = '24"' },
 { key = "LR", fit = '48"' },
 { key = "S", fit = "S+2" },
@@ -2935,7 +2965,7 @@ pop = {
 scale = 2,
 gap = 0,
 pad = 6,
-colGap = 16,
+colGap = 5,
 headH = 26,
 headTop = 3,
 headGap = 3,
@@ -3262,13 +3292,60 @@ if off == nil then off = SKILL.off() end
 if it.kind ~= "skill" or not off then return true end
 return it.type == "wyrd" and fighter.status ~= "seriously_injured" and fighter.outOfAction ~= true
 end
+function ACTIVATION.tier(text)
+if text == nil then text = fighter.note end
+return math.max(0, math.floor(tonumber(tostring(text or ""):lower():match("tier%s*(%d+)")) or 0))
+end
+function ACTIVATION.byTier(list, tier)
+if type(list) ~= "table" or #list == 0 then return nil end
+local v = list[math.min(tier + 1, #list)]
+return tonumber(v)
+end
+function STAT.itemInv(it)
+if it.inv ~= nil then
+local t = type(it.invTag) == "table" and it.invTag or nil
+if t and tonumber(t.inv) and ACTIVATION.tags()[tostring(t.tag or ""):lower()] then return tonumber(t.inv) end
+return tonumber(it.inv)
+end
+if type(it.tierInv) == "table" then return ACTIVATION.byTier(it.tierInv, ACTIVATION.tier()) end
+return nil
+end
+function STAT.weaponInv()
+local best, wname, ename = nil, nil, nil
+local list = type(CFG.weaponInv) == "table" and CFG.weaponInv or {}
+for _, ws in ipairs(#list > 0 and { fighter.weapons or {}, fighter.moreWeapons or {} } or {}) do
+for _, w in ipairs(ws) do
+local key = SKILL.key((tostring(w.name or ""):gsub("%s*%b()", "")))
+for _, e in ipairs(list) do
+if type(e) == "table" and SKILL.key(tostring(e.name or "")) == key then
+local n = ACTIVATION.byTier(e.tierInv, ACTIVATION.tier(tostring(w.name or "")))
+if n and not (best and best <= n) then best, wname, ename = n, tostring(w.name), tostring(e.name) end
+end
+end
+end
+end
+return best, wname, ename
+end
 function STAT.inv()
 local best, from = nil, nil
-for _, it in ipairs(SKILL.with("inv")) do
-local n = tonumber(it.inv)
+local function take(n, it)
 if n and not (fighter.burnt or {})[it.key] and not (best and best <= n) then best, from = n, it end
 end
+for _, field in ipairs({ "inv", "tierInv" }) do
+for _, it in ipairs(SKILL.with(field)) do take(STAT.itemInv(it), it) end
+end
+local n, wname = STAT.weaponInv()
+if n then take(n, { name = wname, key = "weapon_" .. SKILL.key((wname:gsub("%s*%b()", ""))), inv = n }) end
 return best, from
+end
+function ACTIVATION.coverExtra()
+local n, by = 0, nil
+for _, it in ipairs(SKILL.with("tierCover")) do
+local c = type(it.tierCover) == "table" and it.tierCover or {}
+local b = math.floor(tonumber(c.bonus) or 0)
+if ACTIVATION.tier() >= math.floor(tonumber(c.tier) or 0) and b > n then n, by = b, it.name end
+end
+return n, by
 end
 function STAT.hoverOrder()
 if not STAT.inv() then return CFG.statOrderHover end
@@ -3277,7 +3354,7 @@ for i, k in ipairs(CFG.statOrderHover) do out[i] = k == "Sv" and "Inv" or k end
 return out
 end
 function STAT.gives(it, key, ctx)
-if (it.kind == "wargear" or it.type == "wyrd") and STAT.fixed(key) then return 0 end
+if (it.kind == "wargear" or it.kind == "ability" or it.type == "wyrd") and STAT.fixed(key) then return 0 end
 local n = 0
 if it.mods and STAT.whenOn(it, ctx) and not SKILL.spent(it) then n = n + (tonumber(it.mods[key]) or 0) end
 if it.boost and (fighter.boosted or {})[it.key] then n = n + (tonumber(it.boost[key]) or 0) end
@@ -3613,6 +3690,25 @@ return plate .. textXml{ id = o.id, x = o.x, y = o.y, w = s, h = s, text = o.lab
 size = fitSize(o.label, s, s, o.labelSize, true), color = o.labelColor or COL.iconText,
 style = "Bold", extra = act }
 end
+ui.hits = {}
+function ui.hitXml(o)
+local a = { string.format('<Panel id="%s" rectAlignment="MiddleCenter"', o.id) }
+if o.x or o.y then a[#a + 1] = string.format(' offsetXY="%g %g"', o.x or 0, o.y or 0) end
+a[#a + 1] = string.format(' width="%g" height="%g"', o.w, o.h)
+if o.rotation then a[#a + 1] = string.format(' rotation="0 0 %g"', o.rotation) end
+a[#a + 1] = string.format(' color="%s"', COL.clear)
+if o.onClick then a[#a + 1] = string.format(' onClick="%s"', o.onClick) end
+local enter, exit = o.onEnter, o.onExit
+if o.tint then
+ui.hits[o.id] = { enter = o.onEnter, exit = o.onExit, stay = o.stay, drop = o.drop }
+enter, exit = "onTintEnter", "onTintExit"
+a[#a + 1] = ' onMouseDown="onTintDown" onMouseUp="onTintUp"'
+end
+if enter then a[#a + 1] = string.format(' onMouseEnter="%s"', enter) end
+if exit then a[#a + 1] = string.format(' onMouseExit="%s"', exit) end
+a[#a + 1] = " />"
+return table.concat(a)
+end
 function layeredButton(o)
 local out = {}
 local s = o.size
@@ -3636,6 +3732,12 @@ icon = o.icon, label = o.label or "", labelSize = o.labelSize, labelD = o.labelD
 labelColor = o.labelColor, active = o.iconActive }
 end
 out[#out + 1] = o.inner
+if not o.hitImage then
+out[#out + 1] = ui.hitXml{ id = o.id, x = o.x, y = o.y, w = w, h = h, rotation = o.rotation,
+onClick = not o.disabled and o.onClick or nil, onEnter = o.onEnter, onExit = o.onExit,
+tint = not o.disabled, stay = o.stay, drop = o.drop }
+return table.concat(out)
+end
 local extra = ""
 if o.onClick then extra = extra .. string.format(' onClick="%s"', o.onClick) end
 if o.onEnter then extra = extra .. string.format(' onMouseEnter="%s"', o.onEnter) end
@@ -3807,9 +3909,7 @@ string.format('<Image rectAlignment="MiddleCenter" width="%.1f" height="%.1f" co
 ' raycastTarget="false" />', w, h, COL.statPlate) ..
 textXml{ w = w * k, h = h * k, text = label, size = fitSize(label, w * k, h * k, LAY.labelFont, true),
 color = COL.value, extra = ' raycastTarget="false"' } ..
-string.format('<Button id="%s" rectAlignment="MiddleCenter" width="%.1f" height="%.1f"' ..
-' colors="%s|%s|%s|%s" onClick="%s" />', btnId, w, h, COL.clear, COL.hover, COL.press,
-COL.clear, onClick) ..
+ui.hitXml{ id = btnId, w = w, h = h, onClick = onClick, tint = true } ..
 '</Panel>'
 end
 function ui.statPlatesXml()
@@ -3833,9 +3933,7 @@ parts[#parts + 1] = string.format(
 '<Panel id="statCol_%d" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f"' ..
 ' height="%.1f" color="%s" onMouseEnter="onStatColEnter" onMouseExit="onStatColExit">',
 i, xyAttr(c.x, -h / 2), c.w, h, COL.clear) ..
-string.format('<Button id="statValBtn_%d" rectAlignment="MiddleCenter" width="%.1f"' ..
-' height="%.1f" colors="%s|%s|%s|%s" onClick="onStatClick" />',
-i, c.w, h, COL.clear, COL.hover, COL.press, COL.clear) ..
+ui.hitXml{ id = "statValBtn_" .. i, w = c.w, h = h, onClick = "onStatClick", tint = true, stay = true } ..
 '</Panel>'
 end
 return string.format(
@@ -3854,8 +3952,7 @@ function ACTIVATION.button(id, x, y, w, label, onClick)
 local h, pad = LAY.midBtnH, LAY.popS.boxPad
 local inner = textXml{ id = id .. "Txt", w = w - 2 * pad, h = h, text = label, color = COL.value,
 size = fitSize(label, w - 2 * pad, h, LAY.midBtnFont, true), extra = ' raycastTarget="false"' } ..
-string.format('<Button id="%s" rectAlignment="MiddleCenter" width="%.1f" height="%.1f"' ..
-' colors="%s|%s|%s|%s" onClick="%s" />', id, w, h, COL.clear, COL.hover, COL.press, COL.clear, onClick)
+ui.hitXml{ id = id, w = w, h = h, onClick = onClick, tint = true, drop = true }
 return edgedBox(id .. "Box", x, y, w, h, "button", inner)
 end
 function ACTIVATION.outTitle() return fighter.outCold and "Out Cold" or "Out of Action" end
@@ -3879,7 +3976,8 @@ local rec = fighter.recovery
 local function btn(id, i, label, onClick, icon, x, size, ink)
 return diamond{ id = id, size = d, x = x or (i - 2) * step, y = rowY, icon = icon, label = label,
 labelSize = size or LAY.midBtnFont, labelD = size and d or nil, iconId = id .. "Txt", labelColor = ink,
-frame = "diamond_frame", onClick = onClick, iconPad = icon == "stat_die" and LAY.dieIcon or nil }
+frame = "diamond_frame", onClick = onClick, iconPad = icon == "stat_die" and LAY.dieIcon or nil,
+drop = not onClick:find("Value", 1, true) and onClick ~= "onNerveCover" }
 end
 local W, H = ACTIVATION.geometry(d * math.sqrt(2))
 local function group(id, on, inner)
@@ -3938,7 +4036,12 @@ function ACTIVATION.asksYes() return ACTIVATION.questioning() and ACTIVATION.ner
 function ACTIVATION.asksSkip() return ACTIVATION.questioning() and ACTIVATION.nerve.skip == true end
 function ACTIVATION.blasting() return ACTIVATION.questioning() and ACTIVATION.nerve.blast ~= nil end
 function ACTIVATION.coverInk()
-return ACTIVATION.asksPair() and ACTIVATION.nerve.coverBy and COL.valueMod or COL.iconText
+if not ACTIVATION.asksPair() then return COL.iconText end
+local n = ACTIVATION.nerve
+local up = n.extra ~= nil and (tonumber(n.value) or 0) > 0
+if up and n.coverBy then return COL.valueBoth end
+if up then return COL.valueUp end
+return n.coverBy and COL.valueMod or COL.iconText
 end
 function ACTIVATION.coverText()
 local n = ACTIVATION.nerve
@@ -4519,18 +4622,27 @@ function S.def(name, kind)
 kind = kind or "skill"
 S.index = S.index or {}
 if not S.index[kind] then
-local idx = {}
+local idx, lists = {}, {}
 for _, k in ipairs(S.KINDS) do
-if k.kind == kind then
-for _, d in ipairs(k.defs) do
+if k.kind == kind then lists[#lists + 1] = k.defs end
+end
+if kind == "ability" then lists[#lists + 1] = RULES.abilities end
+for _, defs in ipairs(lists) do
+for _, d in ipairs(defs) do
 for _, a in ipairs(type(d.aka) == "table" and d.aka or {}) do idx[S.key(a)] = d end
 end
-for _, d in ipairs(k.defs) do idx[S.key(d.name)] = d end
-end
+for _, d in ipairs(defs) do idx[S.key(d.name)] = d end
 end
 S.index[kind] = idx
 end
 return S.index[kind][S.key(name)]
+end
+function S.abilityNames()
+local out = {}
+for _, name in ipairs(S.parse(fighter.rules)) do
+if S.def(name, "ability") then out[#out + 1] = name end
+end
+return out
 end
 function S.parse(v)
 local out, seen = {}, {}
@@ -4555,6 +4667,8 @@ end
 RULES.follow(function() S.ownedNames = nil end)
 function S.items()
 local was, n, same = S.ownedNames, 0, S.ownedNames ~= nil
+local r = fighter.rules
+local rules = type(r) == "table" and table.concat(S.parse(r), ",") or tostring(r or "")
 for _, k in ipairs(S.KINDS) do
 for _, name in ipairs(same and fighter[k.field] or {}) do
 n = n + 1
@@ -4563,12 +4677,16 @@ end
 n = n + 1
 same = same and was[n] == false
 end
-if not (same and was[n + 1] == nil) then
+same = same and was[n + 1] == rules
+same = same and S.ownedWeapons == fighter.weapons and S.ownedMore == fighter.moreWeapons
+if not (same and was[n + 2] == nil) then
 local names = {}
 for _, k in ipairs(S.KINDS) do
 for _, name in ipairs(fighter[k.field] or {}) do names[#names + 1] = tostring(name) end
 names[#names + 1] = false
 end
+names[#names + 1] = rules
+S.ownedWeapons, S.ownedMore = fighter.weapons, fighter.moreWeapons
 S.ownedList, S.ownedNames = S.entries(), names
 end
 return S.ownedList
@@ -4580,10 +4698,10 @@ return out
 end
 function S.entries()
 local out = {}
-for state, k in ipairs(S.KINDS) do
-for _, name in ipairs(fighter[k.field] or {}) do
-local d = S.def(name, k.kind) or {}
-out[#out + 1] = { kind = k.kind, ink = k.ink, key = S.key(name), name = S.title(name), short = d.short,
+local function add(name, kind, ink, state)
+local d = S.def(name, kind) or {}
+if kind == "ability" then name = d.name or name end
+out[#out + 1] = { kind = kind, ink = ink, key = S.key(name), name = S.title(name), short = d.short,
 desc = d.desc or "", mods = d.mods, action = d.action, type = d.type,
 costs = d.costs, weapon = d.weapon, meleeS = d.meleeS, secondary = d.secondary,
 master = d.master, springUp = d.springUp, catfall = d.catfall,
@@ -4607,8 +4725,20 @@ agilityReroll = d.agilityReroll, spends = d.spends, burst = d.burst,
 toxicBlood = d.toxicBlood, voidSoul = d.voidSoul, jumpDown = d.jumpDown,
 activeMelee = d.activeMelee, booster = d.booster, refraction = d.refraction,
 check = d.check, restrain = d.restrain, enrage = d.enrage,
+invTag = d.invTag, regen = d.regen, fallLess = d.fallLess,
+toxinReroll = d.toxinReroll, smallTarget = d.smallTarget,
+bottleReroll = d.bottleReroll, chems = d.chems, erratic = d.erratic,
+tierInv = d.tierInv, tierCover = d.tierCover,
 bar = #out + 1, state = state }
 end
+for state, k in ipairs(S.KINDS) do
+for _, name in ipairs(fighter[k.field] or {}) do add(name, k.kind, k.ink, state) end
+end
+for _, name in ipairs(S.abilityNames()) do add(name, "ability", "label", 2) end
+local _, _, ename = STAT.weaponInv()
+if ename then
+out[#out + 1] = { kind = "wargear", ink = "label", key = "inv_weapon", name = S.title(ename), desc = "",
+invWeapon = true, bar = #out + 1, state = 2 }
 end
 return out
 end
@@ -4632,7 +4762,7 @@ if it.action then
 actions[#actions + 1] = { key = it.key, label = it.label or it.name, cost = it.action, type = it.type,
 distance = it.distance, lines = it.lines, distribute = it.distribute, heal = it.heal,
 kind = it.kind, burst = it.burst, check = it.check, restrain = it.restrain,
-enrage = it.enrage, spends = it.spends,
+enrage = it.enrage, spends = it.spends, regen = it.regen,
 once = it.once, boost = it.boost, reaction = it.reaction, item = it.name,
 statuses = it.statuses }
 end
@@ -4642,20 +4772,38 @@ end
 function S.spent(it)
 return it.spends == true and (fighter.usedOnce or {})[it.key] == true
 end
+function S.inUse(it)
+if it.boost then return (fighter.boosted or {})[it.key] == true end
+if type(it.booster) == "table" then return fighter.jumping == it.key end
+if type(it.chems) == "table" then return (fighter.hexes or {})[ACTIVATION.chemsId(it)] ~= nil end
+return false
+end
+function S.switchable(it)
+return it.boost ~= nil or type(it.booster) == "table" or type(it.chems) == "table"
+end
 function S.live(it)
 local w = fighter.wyrd
 return it.kind == "skill" and it.type == "wyrd" and type(w) == "table" and w.power == it.key
 end
 function S.ink(it)
 if S.live(it) then return COL.wyrdInk end
+if S.inUse(it) then return COL.valueUp end
 if it.burns and (fighter.burnt or {})[it.key] then return COL.itemSpent end
 if S.spent(it) then return COL.itemSpent end
 return COL[it.ink] or COL.value
 end
 function S.label(it)
-return (S.live(it) and (CFG.wyrdMark or "") or "") .. (it.short or it.name)
+local n = S.invOf(it)
+local save = n and string.format(" (%d++)", n) or ""
+return (S.live(it) and (CFG.wyrdMark or "") or "") .. (it.short or it.name) .. save
 end
+function S.invOf(it)
+if it.invWeapon then return (STAT.weaponInv()) end
+return STAT.itemInv(it)
+end
+function S.savesShown(it) return it.invWeapon == true or it.inv ~= nil or type(it.tierInv) == "table" end
 function S.room(it)
+if S.savesShown(it) then return (it.short or it.name) .. " (6++)" end
 local keep = it.kind == "skill" and it.type == "wyrd" and ACTIVATION.continuous({ cost = it.action })
 return (keep and (CFG.wyrdMark or "") or "") .. (it.short or it.name)
 end
@@ -4857,11 +5005,8 @@ parts[#parts + 1] = string.format(
 xyAttr(it.x - it.w / 2 - space / 2, y), mark, mark, COL.profileEdge)
 end
 if buttons then
-parts[#parts + 1] = string.format(
-'<Button id="skillBtn_%d" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f"' ..
-' height="%.1f" colors="%s|%s|%s|%s" onMouseEnter="onSkillEnter" onMouseExit="onSkillExit"' ..
-' onClick="onBarClick" />',
-it.bar, xyAttr(it.x, y), it.w + space, row.h, COL.clear, COL.clear, COL.clear, COL.clear)
+parts[#parts + 1] = ui.hitXml{ id = "skillBtn_" .. it.bar, x = it.x, y = y, w = it.w + space,
+h = row.h, onClick = "onBarClick", onEnter = "onSkillEnter", onExit = "onSkillExit" }
 end
 end
 end
@@ -4922,11 +5067,10 @@ end
 end
 return string.format(
 '<Panel id="skillBar" rectAlignment="MiddleCenter" offsetXY="0 %.1f" width="%g" height="%.1f" color="%s"' ..
-' onMouseEnter="onBarEnter" onMouseExit="onBarExit">' ..
-'<Button id="skillBarHit" rectAlignment="MiddleCenter" width="%g" height="%.1f" colors="%s|%s|%s|%s"' ..
-' onMouseEnter="onBarEnter" onClick="onBarClick" />%s</Panel>',
-LAY.skillY, LAY.colW, LAY.skillBand, COL.clear, LAY.colW, LAY.skillBand,
-COL.clear, COL.clear, COL.clear, COL.clear, table.concat(states))
+' onMouseEnter="onBarEnter" onMouseExit="onBarExit">%s%s</Panel>',
+LAY.skillY, LAY.colW, LAY.skillBand, COL.clear,
+ui.hitXml{ id = "skillBarHit", w = LAY.colW, h = LAY.skillBand, onClick = "onBarClick", onEnter = "onBarEnter" },
+table.concat(states))
 end
 function S.wrap(text, w, size)
 local lines = {}
@@ -5225,7 +5369,7 @@ return "act_sp"
 end
 SKILL.SPECIALS = { act_sp = "actionsPanel_sp", act_spw = "actionsPanel_spw", act_spsi = "actionsPanel_spsi" }
 SKILL.SPECIAL_ORDER = { "act_sp", "act_spw", "act_spsi" }
-function SKILL.stillWorks(a) return a.kind == "wargear" or a.type == "wyrd" end
+function SKILL.stillWorks(a) return a.kind == "wargear" or a.kind == "ability" or a.type == "wyrd" end
 function SKILL.gearActs()
 local _, acts = SKILL.split()
 for _, a in ipairs(acts) do if SKILL.stillWorks(a) then return true end end
@@ -5357,11 +5501,8 @@ parts[#parts + 1] = textXml{ id = prefix .. "TabTxt_" .. t, x = (T.xl + T.xr) / 
 y = bot + th / 2 - cy, w = w - 2 * S.boxPad, h = th, text = name,
 color = on and COL.toggleTextOn or COL.actDimInk,
 size = fitSize(name, w - 2 * S.boxPad, th, S.tabFont, true) }
-parts[#parts + 1] = string.format(
-'<Button id="%sTabBtn_%d" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f"' ..
-' height="%.1f" colors="%s|%s|%s|%s" onClick="onActionTab" />', prefix, t,
-xyAttr((T.xl + T.xr) / 2 - cx, bot + th / 2 - cy), w, th, COL.clear,
-on and COL.clear or COL.hover, on and COL.clear or COL.press, COL.clear)
+parts[#parts + 1] = ui.hitXml{ id = prefix .. "TabBtn_" .. t, x = (T.xl + T.xr) / 2 - cx,
+y = bot + th / 2 - cy, w = w, h = th, onClick = "onActionTab", tint = not on }
 end
 end
 for i, e in ipairs(P.list) do
@@ -5400,13 +5541,10 @@ end
 parts[#parts + 1] = textXml{ id = prefix .. "Txt_" .. i, x = c.textX - cx, y = c.y - cy,
 w = c.textW, h = c.h, text = label, color = ink,
 size = fitSize(label, c.textW, c.h, S.valueFont, true) }
-parts[#parts + 1] = string.format(
-'<Button id="%s_%d" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f"' ..
-' height="%.1f" colors="%s|%s|%s|%s" onClick="%s"%s />',
-prefix, i, xyAttr((c.hitL + c.hitR) / 2 - cx, c.y - cy), c.hitR - c.hitL, c.h,
-COL.clear, COL.hover, COL.press, COL.clear, P.onClick,
-(SKILL.entryInfo(prefix, i) or SKILL.mindStats(prefix, i) or ACTIVATION.spender(e, P))
-and ' onMouseEnter="onInfoEnter" onMouseExit="onInfoExit"' or "")
+local info = (SKILL.entryInfo(prefix, i) or SKILL.mindStats(prefix, i) or ACTIVATION.spender(e, P)) and true
+parts[#parts + 1] = ui.hitXml{ id = prefix .. "_" .. i, x = (c.hitL + c.hitR) / 2 - cx, y = c.y - cy,
+w = c.hitR - c.hitL, h = c.h, onClick = P.onClick, tint = true,
+onEnter = info and "onInfoEnter" or nil, onExit = info and "onInfoExit" or nil }
 end
 return flyoutPanel(P.id, cx, right - left, top + half, table.concat(parts), cy)
 end
@@ -5468,7 +5606,7 @@ return hasRapidFire(p) and indexOf(PROFILE_MODES, p.mode) or 1
 end
 local function profileDown(p) return p.ammo == "out" or p.ammo == "jam" or p.ammo == "spent" end
 local TRAIT_RULES = { stabbing = {}, aiming = {}, volley = {}, support = {}, supportBy = {}, longShot = {},
-reroll = {} }
+reroll = {}, woundReroll = {} }
 do
 local R = TRAIT_RULES
 function R.number(p, name)
@@ -5514,7 +5652,7 @@ return not isMelee(p) and (hasTrait(p, TRAIT.limited) or hasTrait(p, TRAIT.singl
 end
 function R.steps(p)
 local s = { "charge" }
-if R.paired(p) then s[#s + 1] = "paired" end
+if R.paired(p) then s[#s + 1] = "paired" else s[#s + 1] = "plain" end
 if R.extra(p) then s[#s + 1] = "extra" end
 return s
 end
@@ -5524,6 +5662,7 @@ local n = tonumber(v)
 if n then return math.max(1, math.floor(n)) end
 v = tostring(v or ""):lower():gsub("%s", "")
 if (v == "paired" or v == "a+n") and R.paired(p) then return "paired" end
+if (v == "plain" or v == "a") and not R.paired(p) then return "plain" end
 if (v == "extra" or v == "xn") and R.extra(p) then return "extra" end
 return "charge"
 end
@@ -5614,6 +5753,10 @@ end
 R.hitMax = 9
 function R.hit(w)
 local n = math.floor(tonumber(w and w.hit) or 0)
+return math.max(-R.hitMax, math.min(R.hitMax, n))
+end
+function R.wound(w)
+local n = math.floor(tonumber(w and w.wound) or 0)
 return math.max(-R.hitMax, math.min(R.hitMax, n))
 end
 function R.shownHit(w, p)
@@ -5982,11 +6125,13 @@ st.done = true
 end
 end
 function R.opening(w, p)
-if R.number(p, TRAIT.additional) then return nil end
+local own = nil
+if not ACTIVATION.charged() then own = R.paired(p) and "paired" or "plain" end
+if R.number(p, TRAIT.additional) then return own end
 if fighter.activation ~= "active" then
 return #SKILL.with("counterAttack") > 0 and 2 or 1
 end
-if not R.secondaryOk(w, p) then return nil end
+if not R.secondaryOk(w, p) then return own end
 if hasTrait(p, TRAIT.light) then return 1 end
 local n = 1
 for _, it in ipairs(SKILL.with("secondary")) do
@@ -6066,6 +6211,11 @@ end
 function R.adjSteps(p, key) return math.floor(tonumber(p.adj and p.adj[key]) or 0) end
 function R.value(w, p, key)
 if key == "Hit" and R.template(p) then return "-", COL.popupText end
+if key == "Wnd" then
+if not TRAIT_RULES.woundRolls(p) then return "-", COL.popupText end
+local n = R.wound(w)
+return (n < 0 and "" or "+") .. n, n > 0 and COL.valueUp or n < 0 and COL.valueMod or COL.popupText
+end
 if key == "Hit" then
 local n, combi, support = R.shownHit(w, p)
 local col = n > 0 and COL.valueUp or (combi and COL.valueBoth)
@@ -6294,7 +6444,7 @@ end
 function R.marked(p, w)
 if R.bullTrait(p, w) then return true end
 for _, m in ipairs(R.MARKED) do if hasTrait(p, m) then return true end end
-if w and R.reroll[w] then return true end
+if w and (R.reroll[w] or R.woundReroll[w]) then return true end
 return R.canAim(p) and R.sight(w) ~= nil
 end
 function R.saveUp()
@@ -6307,6 +6457,7 @@ function R.segments(p, t, w)
 if not R.marked(p, w) then return nil end
 local sights = R.canAim(p) and R.sight(w) ~= nil
 local rr = w and R.REROLL[R.reroll[w]]
+local wrr = w and R.WOUND_REROLL[R.woundReroll[w]]
 local segs, space = {}, textWidth(" ", t.size, true)
 for k, line in ipairs({ t.text, t.text2 }) do
 local items, parts, cur = {}, {}, nil
@@ -6316,7 +6467,7 @@ local comma = n < #items and "," or ""
 local mark = nil
 for _, m in ipairs(R.MARKED) do if item:lower():match("^" .. m .. "$") then mark = m end end
 if not mark and sights and R.sight(w, item) then mark = R.AIM_MARK end
-if not mark and rr and item == rr then mark = R.REROLL_MARK end
+if not mark and ((rr and item == rr) or (wrr and item == wrr)) then mark = R.REROLL_MARK end
 if not mark and item == R.BULL_TRAIT and R.bullTrait(p, w) then mark = R.BULL_TRAIT end
 if mark then
 parts[#parts + 1] = { text = item, mark = mark, gap = #parts > 0 }
@@ -6358,8 +6509,11 @@ if step == "extra" then
 local x = TRAIT_RULES.extra(p)
 return x, "x" .. x
 end
-if step == "paired" then return A + N, "A+" .. N end
 local more = (N or 0) + (TRAIT_RULES.aaCharge(p) or 0)
+if step == "plain" or step == "paired" then
+if more > 0 then return A + more, "A+" .. more end
+return A, "A"
+end
 if more > 0 then return A + 1 + more, "A+1+" .. more end
 return A + 1, "A + 1"
 end
@@ -6395,26 +6549,43 @@ line = line .. (line ~= "" and ", " or "") .. a.name
 end
 local rr = w and TRAIT_RULES.REROLL[TRAIT_RULES.reroll[w]]
 if rr then line = trimText(line); line = line .. (line ~= "" and ", " or "") .. rr end
+local wrr = w and TRAIT_RULES.WOUND_REROLL[TRAIT_RULES.woundReroll[w]]
+if wrr then line = trimText(line); line = line .. (line ~= "" and ", " or "") .. wrr end
 local bull = TRAIT_RULES.bullTrait(p, w)
 if bull then line = trimText(line); line = line .. (line ~= "" and ", " or "") .. bull end
 return line
 end
-TRAIT_RULES.REROLL = { ones = "RR 1s to hit", all = "RR to hit" }
-TRAIT_RULES.REROLL_NEXT = { none = "ones", ones = "all", all = nil }
+TRAIT_RULES.REROLL = { once = "RR to Hit once", ones = "RR 1s to Hit" }
+TRAIT_RULES.WOUND_REROLL = { once = "RR to Wound once", ones = "RR 1s to Wound" }
+TRAIT_RULES.REROLL_USED = { hit = "RR to Hit used", wound = "RR to Wound used" }
+TRAIT_RULES.REROLL_NEXT = { none = "once", once = "ones", ones = nil }
+function TRAIT_RULES.rerollSaid(kind, how, used)
+if how == "ones" then return (kind == "wound" and TRAIT_RULES.WOUND_REROLL or TRAIT_RULES.REROLL).ones end
+if how == "once" and used then return TRAIT_RULES.REROLL_USED[kind] end
+return nil
+end
+function TRAIT_RULES.woundRolls(p)
+local R = TRAIT_RULES
+if R.noWound(p) or R.graviton(p) then return false end
+return R.toxin(p) ~= nil or not (R.parts(p.S) or { dash = true }).dash
+end
 function TRAIT_RULES.segRoom(w, p, g)
-local R, was, most = TRAIT_RULES, TRAIT_RULES.reroll[w], 0
+local R, was, wasW, most = TRAIT_RULES, TRAIT_RULES.reroll[w], TRAIT_RULES.woundReroll[w], 0
 local bull = { false }
 for _, it in ipairs(SKILL.owned()) do
 if it.bullCharge and isMelee(p) then bull[2] = true end
 end
-for _, how in ipairs({ false, "ones", "all" }) do
+local hows = { false, "once", "ones" }
+for _, how in ipairs(hows) do
+for _, wh in ipairs(hows) do
 for _, b in ipairs(bull) do
-R.reroll[w], R.bullForce = how or nil, b or nil
+R.reroll[w], R.woundReroll[w], R.bullForce = how or nil, wh or nil, b or nil
 local segs = R.segments(p, R.traitLines(traitLine(p, w), g), w)
 most = math.max(most, segs and #segs or 0)
 end
 end
-R.reroll[w], R.bullForce = was, nil
+end
+R.reroll[w], R.woundReroll[w], R.bullForce = was, wasW, nil
 return most
 end
 do
@@ -6738,20 +6909,20 @@ local val, tint = TRAIT_RULES.value(weapon, p, col.key)
 inner[#inner + 1] = textXml{ id = string.format("pval_%d_%d_%d", index, pi, i),
 x = lx + g.colX[i] - bx, y = hd / 2, w = g.need[i], h = hd, text = val,
 color = tint, size = fitSize(val, g.need[i], hd, S.valueFont, true) }
-if col.key == "Hit" and TRAIT_RULES.hitButton(p) then
+local wnd = col.key == "Wnd" and TRAIT_RULES.woundRolls(p)
+if (col.key == "Hit" and TRAIT_RULES.hitButton(p)) or wnd then
 local bw = g.need[i] + 2 * math.max(0, S.boxPad - S.border)
-inner[#inner + 1] = string.format('<Panel id="phitEdge_%d_%d" active="%s"' ..
+local tagged = wnd and "pwnd" or "phit"
+local on = (wnd and TRAIT_RULES.woundReroll or TRAIT_RULES.reroll)[weapon] ~= nil
+inner[#inner + 1] = string.format('<Panel id="%sEdge_%d_%d" active="%s"' ..
 ' rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f" height="%.1f" color="%s"' ..
-' raycastTarget="false">%s</Panel>', index, pi,
-tostring(TRAIT_RULES.reroll[weapon] ~= nil), xyAttr(lx + g.colX[i] - bx, hd / 2), bw,
+' raycastTarget="false">%s</Panel>', tagged, index, pi,
+tostring(on), xyAttr(lx + g.colX[i] - bx, hd / 2), bw,
 hd - 2 * S.border, COL.clear,
 edgeFrameXml(0, 0, bw, hd - 2 * S.border, S.aimEdge, COL.valueUp))
-inner[#inner + 1] = string.format(
-'<Button id="phit_%d_%d" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f"' ..
-' height="%.1f" colors="%s|%s|%s|%s" onClick="onHitClick" onMouseEnter="onHitEnter"' ..
-' onMouseExit="onHitExit" />', index, pi,
-xyAttr(lx + g.colX[i] - bx, hd / 2), bw, hd - 2 * S.border, COL.clear, COL.hover,
-COL.press, COL.clear)
+inner[#inner + 1] = ui.hitXml{ id = string.format("%s_%d_%d", tagged, index, pi),
+x = lx + g.colX[i] - bx, y = hd / 2, w = bw, h = hd - 2 * S.border, onClick = "onHitClick",
+tint = true, onEnter = not wnd and "onHitEnter" or nil, onExit = not wnd and "onHitExit" or nil }
 elseif TRAIT_RULES.adjustable(p, col.key) then
 local function reach(dir)
 for j = i + dir, dir > 0 and #PROFILE_COLS or 1, dir do
@@ -6760,12 +6931,10 @@ end
 return math.max(0, S.boxPad - S.border)
 end
 local l, r = reach(-1), reach(1)
-inner[#inner + 1] = string.format(
-'<Button id="padj_%d_%d_%d" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f"' ..
-' height="%.1f" colors="%s|%s|%s|%s" onClick="onProfileStatClick"%s />', index, pi, i,
-xyAttr(lx + g.colX[i] - bx + (r - l) / 2, hd / 2), g.need[i] + l + r,
-hd - 2 * S.border, COL.clear, COL.hover, COL.press, COL.clear,
-v.combi and ' onMouseEnter="onProfileEnter" onMouseExit="onProfileExit"' or "")
+inner[#inner + 1] = ui.hitXml{ id = string.format("padj_%d_%d_%d", index, pi, i),
+x = lx + g.colX[i] - bx + (r - l) / 2, y = hd / 2, w = g.need[i] + l + r,
+h = hd - 2 * S.border, onClick = "onProfileStatClick", tint = true,
+onEnter = v.combi and "onProfileEnter" or nil, onExit = v.combi and "onProfileExit" or nil }
 end
 end
 end
@@ -6782,10 +6951,8 @@ inner[#inner + 1] = textXml{ id = string.format("ptseg_%d_%d_%d", index, pi, n),
 x = s.x, y = s.y, w = s.w / FIT + 2, h = s.h, text = s.text,
 color = s.color, style = "BoldItalic", size = tr.size }
 if s.mark == TRAIT.reliable then
-inner[#inner + 1] = string.format(
-'<Button id="prelBtn_%d_%d" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f"' ..
-' height="%.1f" colors="%s|%s|%s|%s" onClick="onReliableClick" />', index, pi,
-xyAttr(s.x, s.y), s.w + 8, s.h, COL.clear, COL.hover, COL.press, COL.clear)
+inner[#inner + 1] = ui.hitXml{ id = string.format("prelBtn_%d_%d", index, pi),
+x = s.x, y = s.y, w = s.w + 8, h = s.h, onClick = "onReliableClick", tint = true }
 end
 end
 local bxl, byl = at(bx, rowY)
@@ -6894,6 +7061,17 @@ return name
 end
 return pick(looks.frame, "looks_frame"), pick(looks.trim, "looks_trim")
 end
+ui.numberLists = {}
+function ui.numbers(text)
+text = tostring(text or "")
+local list = ui.numberLists[text]
+if not list then
+list = {}
+for n in text:gmatch("[%d.%-]+") do list[#list + 1] = tonumber(n) end
+ui.numberLists[text] = list
+end
+return list
+end
 function ui.placement()
 local ok, s = pcall(function() return self.getScale() end)
 local sx, sy, sz = 1, 1, 1
@@ -6903,8 +7081,8 @@ end
 local k = math.max(0.01, (math.abs(sx) + math.abs(sz)) / 2)
 sy = math.max(0.01, math.abs(sy))
 local c, p = {}, {}
-for n in CFG.scale:gmatch("[%d.%-]+") do c[#c + 1] = tonumber(n) / k end
-for n in CFG.position:gmatch("[%d.%-]+") do p[#p + 1] = tonumber(n) end
+for i, n in ipairs(ui.numbers(CFG.scale)) do c[i] = n / k end
+for i, n in ipairs(ui.numbers(CFG.position)) do p[i] = n end
 local h = tonumber(fighter.height)
 if h then
 local lift = LAY.cardH / 2 * c[2] * math.abs(math.sin(math.rad(CFG.standAngle)))
@@ -6954,10 +7132,8 @@ out[#out + 1] = textXml{ id = a[1] .. "Shadow", x = x + sd, y = -sd, w = box, h 
 color = COL.nameShadow, size = nv.arrowD, extra = ' raycastTarget="false"' }
 out[#out + 1] = textXml{ id = a[1] .. "Txt", x = x, y = 0, w = box, h = box, text = a[3],
 color = COL.value, size = nv.arrowD, extra = ' raycastTarget="false"' }
-out[#out + 1] = string.format(
-'<Button id="%s" rectAlignment="MiddleCenter" offsetXY="%s" width="%.1f" height="%.1f"' ..
-' colors="%s|%s|%s|%s" onClick="onNameArrow" onMouseEnter="onNameEnter" onMouseExit="onNameExit" />',
-a[1], xyAttr(x, 0), box, box, COL.clear, COL.hover, COL.press, COL.clear)
+out[#out + 1] = ui.hitXml{ id = a[1], x = x, y = 0, w = box, h = box, onClick = "onNameArrow",
+onEnter = "onNameEnter", onExit = "onNameExit", tint = true }
 end
 out[#out + 1] = "</Panel>"
 return table.concat(out)
@@ -7033,11 +7209,8 @@ end
 x[#x + 1] = textXml{ id = "fighterName" .. c[1], x = nv.nameX + c[2], y = nv.y + c[3], w = LAY.nameW,
 h = nv.h, text = nv.name, color = col, size = nv.size, extra = ' raycastTarget="false"' }
 end
-x[#x + 1] = string.format(
-'<Button id="nameBtn" rectAlignment="MiddleCenter" offsetXY="%s" width="%g" height="%g"' ..
-' colors="%s|%s|%s|%s" onClick="onNameClick" onMouseEnter="onNameEnter" onMouseExit="onNameExit" />',
-xyAttr(0, nv.y), nv.w, nv.h,
-COL.clear, COL.clear, COL.clear, COL.clear)
+x[#x + 1] = ui.hitXml{ id = "nameBtn", x = 0, y = nv.y, w = nv.w, h = nv.h,
+onClick = "onNameClick", onEnter = "onNameEnter", onExit = "onNameExit" }
 x[#x + 1] = ui.arrowsXml(nv)
 x[#x + 1] = "</Panel>"
 x[#x + 1] = layer("cardBody")
@@ -7047,7 +7220,7 @@ x[#x + 1] = ui.statBlockXml(TRAIT_RULES.saveContext())
 x[#x + 1] = ACTIVATION.panelXml()
 x[#x + 1] = SKILL.infosXml()
 x[#x + 1] = ACTIVATION.diceXml()
-local triggers = { onClick = "onTriggerClick", onEnter = "onTriggerEnter", onExit = "onTriggerExit" }
+local triggers = { onClick = "onTriggerClick", onEnter = "onTriggerEnter", onExit = "onTriggerExit", stay = true }
 local function trigger(o)
 for k, v in pairs(triggers) do o[k] = v end
 o.frame = "diamond_frame"
@@ -7262,19 +7435,37 @@ setAttr("statusIcon_" .. s.key, "color", on and COL.statusInk or COL.iconText, k
 end
 end
 end
+function ui.tint(id, how, key)
+local v = view(key)
+v.tinted = v.tinted or {}
+setAttr(id, "color", how == "press" and COL.press or how and COL.hover or COL.clear, key)
+v.tinted[id] = how and true or nil
+if how == true then v.tintAt = id elseif not how and v.tintAt == id then v.tintAt = nil end
+end
+function ui.untint(key)
+local v = view(key)
+for id in pairs(v.tinted or {}) do
+local h = ui.hits[id]
+if not (h and h.stay) then ui.tint(id, false, key) end
+end
+end
 local openedFlyout, redrawActions
 function ui.showFlyout(id, key, quiet)
+local changed = false
 for _, f in ipairs(FLYOUTS) do
 local was = sent[key .. "_" .. f .. "|active"] == "true"
+if was ~= (f == id) then changed = true end
 setAttr(f, "active", f == id, key)
 if HAS_BG[f] then setAttr(f .. "Bg", "active", f == id, key) end
 if f == id and not was and not quiet and not seeding then openedFlyout(f, key) end
 if was and f ~= id and not seeding and f:match("^pop_%d+$") then
 TRAIT_RULES.setAim(tonumber(f:match("%d+")), false)
 TRAIT_RULES.setReroll(tonumber(f:match("%d+")), nil)
+TRAIT_RULES.setReroll(tonumber(f:match("%d+")), nil, true)
 TRAIT_RULES.measure(tonumber(f:match("%d+")), nil, true)
 end
 end
+if changed and not seeding then ui.untint(key) end
 ui.growStatus(key, id == "statusPick")
 if weaponCount() > #LAY.weaponSpots then
 setAttr("moreWeapons", "active", tostring(id or ""):match("^pop_") ~= nil, key)
@@ -7339,6 +7530,7 @@ end
 function ui.drawStats(key)
 if not key then
 TRAIT_RULES.drawMarks()
+SKILL.drawBurnt()
 for _, k in ipairs(ui.viewers) do ui.drawStats(k) end
 return
 end
@@ -7878,7 +8070,10 @@ end
 end
 function SKILL.drawBurnt()
 for _, it in ipairs(SKILL.owned()) do
-if (it.burns or it.spends) and (it.kind ~= "skill" or STAT.works(it)) then
+if SKILL.savesShown(it) and (it.kind ~= "skill" or STAT.works(it)) then
+setText("skillTxt_" .. it.bar, SKILL.label(it))
+end
+if (it.burns or it.spends or SKILL.switchable(it)) and (it.kind ~= "skill" or STAT.works(it)) then
 setAttr("skillTxt_" .. it.bar, "color", SKILL.ink(it))
 end
 end
@@ -7968,6 +8163,9 @@ for ci, col in ipairs(PROFILE_COLS) do
 if col.key == "Hit" and g.shown[ci] and showsCol(p, col.key) and TRAIT_RULES.hitButton(p) then
 setAttr(tag("phitEdge"), "active", TRAIT_RULES.reroll[weaponAt(i)] ~= nil)
 end
+if col.key == "Wnd" and g.shown[ci] and showsCol(p, col.key) and TRAIT_RULES.woundRolls(p) then
+setAttr(tag("pwndEdge"), "active", TRAIT_RULES.woundReroll[weaponAt(i)] ~= nil)
+end
 end
 setText(tag("psecond"), v.second.text)
 setAttr(tag("psecond"), "color", v.second.color)
@@ -8002,10 +8200,11 @@ TRAIT_RULES.aiming[w] = on and true or nil
 for pi = 1, #(w.profiles or {}) do ui.drawProfile(i, pi) end
 ui.drawStats()
 end
-function TRAIT_RULES.setReroll(i, how)
+function TRAIT_RULES.setReroll(i, how, wound)
 local w = weaponAt(i)
-if not w or TRAIT_RULES.reroll[w] == how then return end
-TRAIT_RULES.reroll[w] = how
+local t = wound and TRAIT_RULES.woundReroll or TRAIT_RULES.reroll
+if not w or t[w] == how then return end
+t[w] = how
 for pi = 1, #(w.profiles or {}) do ui.drawProfile(i, pi) end
 end
 function TRAIT_RULES.drawMarks()
@@ -8217,6 +8416,7 @@ v.statsHover, v.hpHover, v.pushed, v.statCol = false, nil, nil, nil
 v.skillHover, v.barHover, v.barFx, v.barInfo, v.barFlip = nil, nil, nil, nil, nil
 v.infoHover, v.infoFrom, v.mindFrom = nil, nil, nil
 v.nameHover = nil
+v.tinted, v.tintAt = nil, nil
 v.target, v.targetSig, v.targetMulti = nil, nil, nil
 local p = CFG.billboard and ui.facingPlayer(key)
 local yaw = p and ui.yawFor(p)
@@ -8328,7 +8528,7 @@ end
 function update()
 if not ui.built or self.UI.loading then return end
 local now = os.clock()
-if now - (ui.placeCheck or 0) > 1 then
+if now - (ui.placeCheck or 0) > (tonumber(CFG.placeEvery) or 3) then
 ui.placeCheck = now
 ui.place()
 end
@@ -8659,10 +8859,12 @@ v.barHover = true
 local it = idNum(id, "skillBtn") and SKILL.owned()[idNum(id, "skillBtn")]
 if tostring(value) == "-2" then
 v.barFlip = not v.barFlip or nil
-elseif it and (it.burns or SKILL.maintainable(it)) and ui.watcher(key) then
+elseif it and (it.burns or SKILL.maintainable(it) or SKILL.switchable(it)) and ui.watcher(key) then
 return
 elseif it and it.burns then
 setBurnt(it.key)
+elseif it and SKILL.switchable(it) then
+ACTIVATION.switchItem(it, player)
 elseif it and SKILL.maintainable(it) then
 setMaintained({ key = it.key }, player)
 elseif idNum(id, "skillBtn") then
@@ -8852,16 +9054,24 @@ function onHitClick(player, value, id)
 if ui.spectating(player, true) then return end
 if watching(id) then return end
 local _; _, id = viewerOf(id)
-local si, spi = tostring(id or ""):match("^phit_(%d+)_(%d+)$")
+local kind, si, spi = tostring(id or ""):match("^p(%a+)_(%d+)_(%d+)$")
 local i = tonumber(si)
 local w = i and weaponAt(i)
-if not w then return end
+if not w or not (kind == "hit" or kind == "wnd") then return end
 local p = w.profiles and w.profiles[tonumber(spi) or 0]
+local step = tostring(value) == "-2" and -1 or 1
+if kind == "wnd" then
+if p and not TRAIT_RULES.woundRolls(p) then return end
+if tostring(value) == "-3" then
+return TRAIT_RULES.setReroll(i, TRAIT_RULES.REROLL_NEXT[TRAIT_RULES.woundReroll[w] or "none"], true)
+end
+return setWeaponWound({ weapon = i, value = TRAIT_RULES.wound(w) + step })
+end
 if p and TRAIT_RULES.template(p) and not (TRAIT_RULES.wild(p) and tostring(value) == "-3") then return end
 if tostring(value) == "-3" then
 return TRAIT_RULES.setReroll(i, TRAIT_RULES.REROLL_NEXT[TRAIT_RULES.reroll[w] or "none"])
 end
-setWeaponHit({ weapon = i, value = TRAIT_RULES.hit(w) + (tostring(value) == "-2" and -1 or 1) })
+setWeaponHit({ weapon = i, value = TRAIT_RULES.hit(w) + step })
 end
 function onProfileStatClick(player, value, id)
 if ui.spectating(player, true) then return end
@@ -8871,7 +9081,8 @@ local i, pi, ci = tostring(id or ""):match("^padj_(%d+)_(%d+)_(%d+)$")
 local col = PROFILE_COLS[tonumber(ci) or 0]
 local w = tonumber(i) and weaponAt(tonumber(i))
 local p = w and w.profiles and w.profiles[tonumber(pi)]
-if not (p and col) then return end
+if not (p and col) or tostring(value) == "-3" then return end
+if not TRAIT_RULES.adjustable(p, col.key) then return end
 setProfileStat({ weapon = tonumber(i), profile = tonumber(pi), key = col.key,
 value = TRAIT_RULES.adjSteps(p, col.key) + (tostring(value) == "-2" and -1 or 1) })
 end
@@ -8993,6 +9204,52 @@ local key, _, stat = statColumnOf(id)
 if not stat then return end
 view(key).headHeld = true
 keepStat(stat)
+end
+local TINT_PASS = {
+onTriggerEnter = function(p, v, id) onTriggerEnter(p, v, id) end,
+onTriggerExit = function(p, v, id) onTriggerExit(p, v, id) end,
+onFlyoutEnter = function(p, v, id) onFlyoutEnter(p, v, id) end,
+onFlyoutExit = function(p, v, id) onFlyoutExit(p, v, id) end,
+onNameEnter = function(p, v, id) onNameEnter(p, v, id) end,
+onNameExit = function(p, v, id) onNameExit(p, v, id) end,
+onInfoEnter = function(p, v, id) onInfoEnter(p, v, id) end,
+onInfoExit = function(p, v, id) onInfoExit(p, v, id) end,
+onHitEnter = function(p, v, id) onHitEnter(p, v, id) end,
+onHitExit = function(p, v, id) onHitExit(p, v, id) end,
+onProfileEnter = function(p, v, id) onProfileEnter(p, v, id) end,
+onProfileExit = function(p, v, id) onProfileExit(p, v, id) end,
+}
+ui.TINT_PASS = TINT_PASS
+local function passOn(which, player, value, id)
+local _, base = viewerOf(id)
+local h = ui.hits[base]
+local f = h and TINT_PASS[h[which] or ""]
+if f then f(player, value, id) end
+end
+function onTintEnter(player, value, id)
+if not ui.spectating(player) then
+local key, base = viewerOf(id)
+ui.tint(base, true, key)
+end
+passOn("enter", player, value, id)
+end
+function onTintExit(player, value, id)
+if not ui.spectating(player) then
+local key, base = viewerOf(id)
+ui.tint(base, false, key)
+end
+passOn("exit", player, value, id)
+end
+function onTintDown(player, value, id)
+if ui.spectating(player) then return end
+local key, base = viewerOf(id)
+ui.tint(base, "press", key)
+end
+function onTintUp(player, value, id)
+if ui.spectating(player) then return end
+local key, base = viewerOf(id)
+local h = ui.hits[base] or {}
+ui.tint(base, not h.drop and view(key).tintAt == base, key)
 end
 end
 local function validBase(t)
@@ -9116,6 +9373,7 @@ visions = type(info.visions) == "table" and info.visions or nil,
 immune = type(info.immune) == "table" and info.immune or nil, hanger = info.hanger == true,
 refraction = type(info.refraction) == "table" and info.refraction or nil,
 voidSoul = info.voidSoul and tostring(info.voidSoul) or nil,
+small = type(info.small) == "table" and info.small or nil,
 agilityMod = tonumber(info.agilityMod), agilityReroll = info.agilityReroll }
 end
 local function selfSpot()
@@ -9204,6 +9462,13 @@ end
 function ACTIVATION.drawTarget()
 local blast = ACTIVATION.blasting()
 local on = blast or (fighter.activation == "active" and not fighter.outOfAction)
+if not on then
+local shown = false
+for _, key in ipairs(ui.viewers) do
+if (view(key).targetSig or "") ~= "" then shown = true break end
+end
+if not shown then return end
+end
 for _, key in ipairs(ui.viewers) do
 local v = view(key)
 local objs = on and ACTIVATION.picked(key == "all" and ui.facingPlayer(key) or key, blast) or {}
@@ -10129,7 +10394,7 @@ end
 function setReady(on)
 local hand = false
 if type(on) == "table" then on, hand = on.value, on.hand == true end
-if on then ACTIVATION.turnOver() end
+if on then ACTIVATION.turnOver(hand) end
 if on and fighter.outOfAction then return false end
 local marks = ACTIVATION.marks()
 if on and fighter.noReady then
@@ -10231,8 +10496,14 @@ ACTIVATION.insane(player, function()
 if fighter.activation ~= "active" then return end
 ACTIVATION.boosterAsk(player, function()
 if fighter.activation ~= "active" then return end
+ACTIVATION.erratic(player, function()
+if fighter.activation ~= "active" then return end
+ACTIVATION.chemsAsk(player, function()
+if fighter.activation ~= "active" then return end
 if suppressed and not frozen and #SKILL.with("springUp") > 0 then ACTIVATION.spring(player) end
 if #SKILL.with("unstoppable") > 0 then ACTIVATION.unstoppable(player) end
+end)
+end)
 end)
 end)
 end)
@@ -10456,6 +10727,7 @@ elseif a.heal then ACTIVATION.heal(a, player, rgb) end
 if a.burst then ACTIVATION.burst(a, player) end
 if a.restrain then ACTIVATION.restrain(a, player, rgb) end
 if a.enrage then ACTIVATION.enrage(a, player, rgb) end
+if a.regen then ACTIVATION.regenerate(a, player) end
 ACTIVATION.pulseWeapons(a.key)
 if a.once then
 fighter.usedOnce = fighter.usedOnce or {}
@@ -10566,6 +10838,7 @@ local wil = ACTIVATION.wyrdCan() and statNumber("Wil") or nil
 local cacophony, void = ACTIVATION.liveField("rerollHits"), ACTIVATION.liveField("void")
 local immune = ACTIVATION.immunity()
 local cloak, soul = SKILL.with("refraction")[1], SKILL.with("voidSoul")[1]
+local small, iron = SKILL.with("smallTarget")[1], SKILL.with("bottleReroll")[1]
 local agMod, agRr = ACTIVATION.agilityMod(), ACTIVATION.agilityReroll()
 local base = currentBase()
 return { name = fighter.name, status = fighter.status, diameter = base.diameter,
@@ -10582,6 +10855,9 @@ lieLow = #SKILL.with("lieLow") > 0 or nil,
 refraction = cloak and type(cloak.refraction) == "table" and { moved = cloak.refraction.moved,
 still = cloak.refraction.still, name = cloak.name } or nil,
 voidSoul = soul and soul.name or nil,
+small = small and tonumber(small.smallTarget) and { hit = tonumber(small.smallTarget), name = small.name }
+or nil,
+bottleReroll = iron and iron.name or nil,
 agilityMod = agMod ~= 0 and agMod or nil, agilityReroll = agRr,
 auras = ACTIVATION.allAuras(), cacophony = cacophony and cacophony.name or nil,
 void = void and tonumber(void.void) or nil,
@@ -10759,6 +11035,16 @@ if w.hit == 0 then w.hit = nil end
 for k = 1, #(w.profiles or {}) do ui.drawProfile(i, k) end
 return TRAIT_RULES.hit(w)
 end
+function setWeaponWound(t)
+if type(t) ~= "table" then return nil end
+local i = tonumber(t.weapon)
+local w = i and weaponAt(i)
+if not w then return nil end
+w.wound = TRAIT_RULES.wound({ wound = t.value })
+if w.wound == 0 then w.wound = nil end
+for k = 1, #(w.profiles or {}) do ui.drawProfile(i, k) end
+return TRAIT_RULES.wound(w)
+end
 function setProfileStat(t)
 if type(t) ~= "table" then return nil end
 local i, pi = tonumber(t.weapon), tonumber(t.profile)
@@ -10902,6 +11188,8 @@ marksman = (TRAIT_RULES.longShot[p] and TRAIT_RULES.marksman(p)) and true or nil
 aimed = (TRAIT_RULES.aiming[w] and TRAIT_RULES.canAim(p)) or nil,
 stat = TRAIT_RULES.hitStat(p),
 reroll = TRAIT_RULES.reroll[w],
+woundReroll = TRAIT_RULES.woundReroll[w],
+wound = TRAIT_RULES.wound(w),
 }
 attack.action, attack.cost, attack.free = TRAIT_RULES.attackAction(w, p)
 onWeaponAttack(player, attack)
@@ -11185,8 +11473,9 @@ ACTIVATION.say(test.target and string.format("%s: %s (%d%s%s)", label, key, test
 o.why and ", " .. o.why or "")
 or key .. " Roll", faces, total,
 { ink = o.ink or ACTIVATION.checkInk(test), color = color, digital = digital })
+local hl = key == "Inv" and test.passed and COL.diceInv or ACTIVATION.checkInk(test)
 ACTIVATION.showDice{ title = test.natural and "Perils of the Warp!" or title, kind = "d6", faces = faces,
-hl = ACTIVATION.checkInk(test), sum = not test.target and ("∑" .. total) or nil }
+hl = hl, sum = not test.target and ("∑" .. total) or nil }
 onStatRoll(player, test)
 __nqs_mundane_bus.try(function()
 local names = { Cl = "Cool", Ld = "Leadership", Wil = "Willpower", Int = "Intelligence",
@@ -11569,6 +11858,10 @@ end
 if type(t) == "table" and tonumber(t.refraction) and not attack.melee and not template then
 attack.hit, attack.cloak = (attack.hit or 0) + tonumber(t.refraction), t.cloak
 end
+local small = aim and type(aim.small) == "table" and tonumber(aim.small.hit) or nil
+if small and not attack.melee and not template and R.hitStat(p) ~= "WS" then
+attack.hit, attack.small = (attack.hit or 0) + small, tostring(aim.small.name or "Small Target")
+end
 if template then
 attack.targets = {}
 for k, a in ipairs(aims) do attack.targets[k] = a.name end
@@ -11656,14 +11949,12 @@ elseif attack.support then out[#out + 1] = "Interference" end
 if attack.marksman then out[#out + 1] = "Marksman" end
 if attack.prone then out[#out + 1] = "Target S. Inj." end
 if attack.cloak then out[#out + 1] = tostring(attack.cloak) end
+if attack.small then out[#out + 1] = tostring(attack.small) end
 local _, gear = ACTIVATION.jumping()
 if gear and R.jumpHit(attack.stats, w) ~= 0 then out[#out + 1] = gear.name end
 end
-local rr = R.REROLL[attack.reroll or ""]
-if attack.rerolls and rr then
-out[#out + 1] = attack.melee and string.format("%s: %d re-rolled", rr, attack.rerolls)
-or string.format("%s: re-rolled %d", rr, attack.rerolled or 1)
-end
+local rr = R.rerollSaid("hit", attack.reroll, attack.rerolls ~= nil)
+if rr then out[#out + 1] = rr end
 if attack.cacRerolled and attack.cacophony then
 out[#out + 1] = string.format("%s's %s: re-rolled %d", attack.cacophony.name, attack.cacophony.power,
 attack.cacRerolled)
@@ -11716,9 +12007,7 @@ local function landed(faces, digital)
 local hls, fx = {}, {}
 local kb = false
 local why = template and {} or ACTIVATION.hitWhy(attack, h)
-if wild and attack.rerolls and R.REROLL[attack.reroll or ""] then
-why[1] = string.format("%s: re-rolled %d", R.REROLL[attack.reroll], attack.rerolled or 1)
-end
+if wild then why[1] = R.rerollSaid("hit", attack.reroll, attack.rerolls ~= nil) end
 local function kbWhy()
 if kb then why[#why + 1] = "Knockback" end
 end
@@ -11728,7 +12017,7 @@ local dice, struck = {}, {}
 local function turned()
 local me = ACTIVATION.me()
 local plan = me and not R.noWound(p) and ACTIVATION.woundPlan(w, p, me) or nil
-if plan then plan.cover, plan.fight, plan.area = nil, nil, nil end
+if plan then plan.cover, plan.fight, plan.area, plan.reroll = nil, nil, nil, nil end
 aims, plans = { me }, { plan }
 end
 local melee1 = false
@@ -11965,7 +12254,9 @@ end)
 end
 local function thrown(faces, digital)
 local cac = attack.cacophony
-if not (cac and not attack.melee and not template and hits(faces[1] or 1)) then return twin(faces, digital) end
+if not (cac and not attack.melee and not template and not attack.rerolls and hits(faces[1] or 1)) then
+return twin(faces, digital)
+end
 local first = faces[1]
 ACTIVATION.purple(string.format("%s - %s - %s: %s%d = Hit -- re-rolled || (%s's %s)", fighter.name, VERB, what,
 lead, first, cac.name, cac.power))
@@ -12268,6 +12559,10 @@ ACTIVATION.traitHits({ a }, attack, player)
 local plan = hits > 0 and w and not R.noWound(p) and ACTIVATION.woundPlan(w, p, a) or nil
 if not plan then return after(nil) end
 plan.fight, plan.blaze, plan.hits, plan.auto = nil, R.blaze(p, w), hits, o.auto and hits or nil
+plan.reroll, plan.mod = attack.woundReroll, attack.wound
+if a.self then plan.reroll = nil end
+local s = ACTIVATION.seqs[attack.seq]
+if plan.reroll == "once" and s and s.rrUsed then plan.reroll = nil end
 if a.self or o.plain then plan.cover, plan.coverBy = nil, nil end
 plan.seq, plan.color = attack.seq, colorOf(player)
 if a.self or ACTIVATION.has(a.obj, "blastWound") then
@@ -12287,26 +12582,41 @@ end
 end
 step()
 end
-function ACTIVATION.rerollHits(attack, o, faces, digital, go)
-local how, idx = attack.reroll, {}
-if how and not o.template then
-for i = 1, attack.melee and #faces or math.min(1, #faces) do
+function ACTIVATION.rerollPick(how, faces, fails, n, skip)
+local idx = {}
+for i = 1, math.min(n or #faces, #faces) do
 local f = faces[i]
-if (how == "ones" and f == 1) or (how == "all" and not o.hits(f)) then idx[#idx + 1] = i end
+if not (skip and skip[i]) then
+if how == "ones" and f == 1 then idx[#idx + 1] = i
+elseif how == "once" and fails(f, i) then idx[#idx + 1] = i; break end
 end
 end
+return idx
+end
+function ACTIVATION.rerollShow(o, go)
+ACTIVATION.sayAttack(o.verb, o.what, string.format("%s%s -- %s", o.body, table.concat(o.read, ", "),
+o.n == 1 and "re-rolled" or o.n .. " re-rolled"), COL.valueMod, o.digital, { o.label })
+ACTIVATION.showDice(o.held)
+ACTIVATION.later(o.held, function()
+ACTIVATION.rolling(o.title, o.mod, o.modInk)
+throwDice(o.n, o.color, go, "d6", o.title)
+end)
+end
+function ACTIVATION.rerollHits(attack, o, faces, digital, go)
+local how = attack.reroll
+local idx = (how and not o.template)
+and ACTIVATION.rerollPick(how, faces, function(f) return not o.hits(f) end, attack.melee and #faces or 1)
+or {}
 if #idx == 0 then return go(faces, digital) end
 local read, hls = {}, {}
 for _, i in ipairs(idx) do read[#read + 1], hls[i] = tostring(faces[i]), COL.valueMod end
-ACTIVATION.sayAttack("HIT ROLLS", o.what, string.format("%s%s -- %s", o.lead, table.concat(read, ", "),
-#idx == 1 and "re-rolled" or #idx .. " re-rolled"), COL.valueMod, digital, { TRAIT_RULES.REROLL[how] })
-local held = { title = o.title, mod = o.mod, modInk = o.modInk, kinds = o.kinds, faces = faces, hls = hls }
-ACTIVATION.showDice(held)
 __nqs_mundane_bus.hitRoll(attack, faces, nil, attack.target, attack.targets, o.color,
 TRAIT_RULES.REROLL[how] or tostring(how))
-ACTIVATION.later(held, function()
-ACTIVATION.rolling(o.title, o.mod, o.modInk)
-throwDice(#idx, o.color, function(again, digital2)
+ACTIVATION.rerollShow({ verb = "HIT ROLLS", what = o.what, body = o.lead, read = read,
+label = TRAIT_RULES.rerollSaid("hit", how, true), digital = digital, n = #idx, color = o.color,
+title = o.title, mod = o.mod, modInk = o.modInk,
+held = { title = o.title, mod = o.mod, modInk = o.modInk, kinds = o.kinds, faces = faces, hls = hls } },
+function(again, digital2)
 local all = {}
 for i, f in ipairs(faces) do all[i] = f end
 for k, i in ipairs(idx) do
@@ -12315,7 +12625,6 @@ all[i] = again[k] or 1
 end
 attack.rerolls = #idx
 go(all, digital or digital2)
-end, "d6", o.title)
 end)
 end
 function ACTIVATION.traitHits(struck, attack, player, self1)
@@ -12414,6 +12723,8 @@ for k, v in pairs(TRAIT_RULES.hurts(w, p)) do plan[k] = v end
 plan.noBlaze = target.immune and target.immune[TRAIT.blaze] or nil
 plan.area = (TRAIT_RULES.blast(p) or TRAIT_RULES.template(p)) or nil
 plan.close = TRAIT_RULES.hitStat(p) == "WS"
+plan.reroll = TRAIT_RULES.woundReroll[w]
+plan.mod = TRAIT_RULES.wound(w)
 if TRAIT_RULES.graviton(p) then
 plan.graviton = true
 return plan
@@ -12477,7 +12788,13 @@ return 5
 end
 function ACTIVATION.planNeed(plan)
 local toxin = tonumber(plan.toxin)
-return clamp(toxin or ACTIVATION.woundNeed(tonumber(plan.s), tonumber(plan.t)), 2, 6)
+local base = toxin or ACTIVATION.woundNeed(tonumber(plan.s), tonumber(plan.t))
+return clamp(base - math.floor(tonumber(plan.mod) or 0), 2, 6)
+end
+function ACTIVATION.woundMod(list)
+local n = math.floor(tonumber(list[1] and list[1].mod) or 0)
+if n == 0 then return nil end
+return string.format("%+d to Wound", n), n > 0 and COL.valueUp or COL.valueMod
 end
 function ACTIVATION.woundTitle(list, blazed)
 local t, tox, seen = {}, nil, {}
@@ -12516,6 +12833,37 @@ for i, d in ipairs(dice) do
 kinds[i] = "d6"
 if not d.auto then thrown = thrown + 1 end
 end
+local plan = list[1]
+local function woundsOn(f, q) return f ~= 1 and (f == 6 or f >= ACTIVATION.planNeed(q)) end
+local function weaponOf(q)
+local wn = tostring(q.weapon or seq.weapon or "Weapon")
+return seq.remote and q.by and tostring(q.by) .. "'s " .. wn or wn
+end
+local function sText(q)
+local tx = tonumber(q.toxin)
+return tx and string.format("Toxin (%d+)", tx) or "S" .. tostring(tonumber(q.s) or "-")
+end
+local function tText(q)
+local tq, jq = tonumber(q.t), not tonumber(q.toxin) and tonumber(q.jaw) or nil
+if not tq then return nil end
+return jq and string.format("T%d+%d", tq - jq, jq) or "T" .. tq
+end
+local mod, modInk = ACTIVATION.woundMod(list)
+local what = nil
+if #list == 1 then
+local tt = tText(plan)
+what = string.format("%s %s%s = %d+", weaponOf(plan), sText(plan),
+tt and " vs " .. tt or "", ACTIVATION.planNeed(plan))
+else
+local vs = {}
+for _, q in ipairs(list) do
+local tt = tText(q)
+vs[#vs + 1] = string.format("%s%s = %d+", tostring(q.target or "?"), tt and " " .. tt or "",
+ACTIVATION.planNeed(q))
+end
+what = string.format("%s %s vs %s", weaponOf(plan), sText(plan), table.concat(vs, ", "))
+end
+if mod then what = what .. " w. " .. mod end
 local function landed(got, digital)
 local faces, hls, fx, half, n, gen, per, j, sh = {}, {}, {}, {}, 0, {}, {}, 0, 0
 local stopped = nil
@@ -12525,7 +12873,7 @@ for k, v in pairs(seq.per or {}) do per[k] = v end
 for i, d in ipairs(dice) do
 local f = nil
 if d.auto then f = 6 else j = j + 1; f = got[j] or 1 end
-local ok = d.auto or (f ~= 1 and (f == 6 or f >= ACTIVATION.planNeed(plans[d.plan])))
+local ok = d.auto or woundsOn(f, plans[d.plan])
 local q = plans[d.plan]
 local did = {}
 if q.conc and f >= q.conc then
@@ -12558,43 +12906,19 @@ fx[i] = ACTIVATION.effects(did)
 half[i] = d.auto and "shock" or d.precise and "precise" or d.blazed and "blaze" or nil
 end
 local total = (seq.total or 0) + n
-local plan = list[1]
-local function weaponOf(q)
-local wn = tostring(q.weapon or seq.weapon or "Weapon")
-return seq.remote and q.by and tostring(q.by) .. "'s " .. wn or wn
-end
 local jaw = #list == 1 and not tonumber(plan.toxin) and tonumber(plan.jaw) or nil
 local function wounds(k) return string.format("∑%d Wound%s", k, k == 1 and "" or "s") end
-local function sText(q)
-local tx = tonumber(q.toxin)
-return tx and string.format("Toxin (%d+)", tx) or "S" .. tostring(tonumber(q.s) or "-")
-end
-local function tText(q)
-local tq, jq = tonumber(q.t), not tonumber(q.toxin) and tonumber(q.jaw) or nil
-if not tq then return nil end
-return jq and string.format("T%d+%d", tq - jq, jq) or "T" .. tq
-end
-local what, body = nil, nil
+local body = nil
 if #list == 1 then
 local sorted = {}
 for i, f in ipairs(faces) do sorted[i] = f end
 table.sort(sorted)
 local read = {}
 for i, f in ipairs(sorted) do read[i] = tostring(f) end
-local tt = tText(plan)
-what = string.format("%s %s%s = %d+", weaponOf(plan), sText(plan),
-tt and " vs " .. tt or "", ACTIVATION.planNeed(plan))
 body = table.concat(read, ", ")
 else
-local vs, read = {}, {}
-for _, q in ipairs(list) do
-local tt = tText(q)
-vs[#vs + 1] = string.format("%s%s = %d+", tostring(q.target or "?"), tt and " " .. tt or "",
-ACTIVATION.planNeed(q))
-end
+local read = {}
 for i, f in ipairs(faces) do read[i] = string.format("%s %d", tostring(plans[dice[i].plan].target or "?"), f) end
-what = string.format("%s %s vs %s", weaponOf(plan), sText(plan),
-table.concat(vs, ", "))
 body = table.concat(read, ", ")
 end
 body = body .. " = " .. (n > 0 and wounds(n) or "Failed to Wound")
@@ -12626,9 +12950,12 @@ if rd > 0 then why[#why + 1] = "Rending: " .. rd end
 if sd > 0 then why[#why + 1] = "Shred: " .. sd end
 if bd > 0 then why[#why + 1] = "Breaching: " .. bd end
 if cc > 0 then why[#why + 1] = "Concussive: " .. cc end
+if seq.poisoned then why[#why + 1] = string.format("%s: %d re-rolled", seq.poisoned.name, seq.poisoned.n) end
+local rr = TRAIT_RULES.rerollSaid("wound", plan.reroll, seq.rrMade)
+if rr then why[#why + 1] = rr end
 ACTIVATION.sayAttack(seq.blazed and "WOUND ROLLS (Blaze)" or "WOUND ROLLS", what, body, total > 0 and UP or MOD,
 digital, why)
-local roll = { title = title, kinds = kinds, faces = faces, hls = hls, tags = next(fx) and fx or nil,
+local roll = { title = title, mod = mod, modInk = modInk, kinds = kinds, faces = faces, hls = hls, tags = next(fx) and fx or nil,
 half = next(half) and half or nil, sum = "∑" .. total, sumInk = total > 0 and UP or MOD }
 if seq.shown then ACTIVATION.joinRolls(seq.shown, roll) end
 seq.shown = roll
@@ -12667,14 +12994,78 @@ ACTIVATION.toSaves(seq, per, player, roll)
 end
 end
 if thrown == 0 then landed({}, false) return seq end
-ACTIVATION.rolling(title)
-throwDice(thrown, colorOf(player), function(faces, digital) landed(faces, digital) end, "d6", title)
+seq.poisoned = nil
+local poison = not seq.remote and SKILL.with("toxinReroll")[1] or nil
+local function again(got)
+local low, out, j = poison and tonumber(poison.toxinReroll), {}, 0
+for _, d in ipairs(dice) do
+if not d.auto then
+j = j + 1
+if low and tonumber(plans[d.plan].toxin) and (got[j] or 1) <= low then out[#out + 1] = j end
+end
+end
+return out
+end
+seq.rrMade = nil
+local how = plan.reroll
+local thrownPlan = {}
+for _, d in ipairs(dice) do
+if not d.auto then thrownPlan[#thrownPlan + 1] = plans[d.plan] end
+end
+local own = not seq.remote and seq.attackSeq and ACTIVATION.seqs[seq.attackSeq] or nil
+local function byHand(got, digital, skip)
+if not how or (how == "once" and (seq.rrUsed or (own and own.rrUsed))) then return landed(got, digital) end
+local idx = ACTIVATION.rerollPick(how, got, function(f, j) return not woundsOn(f, thrownPlan[j]) end, nil, skip)
+if #idx == 0 then return landed(got, digital) end
+seq.rrMade = true
+if how == "once" then
+seq.rrUsed = true
+if own then own.rrUsed = true end
+if seq.remote and seq.remote.from then
+local ok, obj = pcall(function() return getObjectFromGUID(seq.remote.from) end)
+if ok and obj then ACTIVATION.ask(obj, "rerollUsed", { token = seq.remote.seq }) end
+end
+end
+local redo, read, faces, hls, j = {}, {}, {}, {}, 0
+for _, k in ipairs(idx) do redo[k] = true end
+for i, d in ipairs(dice) do
+if d.auto then faces[i] = 6
+else
+j = j + 1
+faces[i] = got[j] or 1
+if redo[j] then
+hls[i] = COL.valueMod
+read[#read + 1] = (#list > 1 and tostring(plans[d.plan].target or "?") .. " " or "") .. faces[i]
+end
+end
+end
+local held = { title = title, mod = mod, modInk = modInk, kinds = kinds, faces = faces, hls = hls }
+if seq.shown then ACTIVATION.joinRolls(seq.shown, held) end
+ACTIVATION.rerollShow({ verb = seq.blazed and "WOUND ROLLS (Blaze)" or "WOUND ROLLS", what = what, body = "",
+read = read, label = TRAIT_RULES.rerollSaid("wound", how, true), digital = digital, n = #idx,
+color = colorOf(player), title = title, mod = mod, modInk = modInk, held = held },
+function(again2, digital2)
+for k, i in ipairs(idx) do got[i] = again2[k] or 1 end
+landed(got, digital or digital2)
+end)
+end
+ACTIVATION.rolling(title, mod, modInk)
+throwDice(thrown, colorOf(player), function(faces, digital)
+local redo = again(faces)
+if #redo == 0 then return byHand(faces, digital) end
+seq.poisoned = { name = poison.name, n = #redo }
+throwDice(#redo, colorOf(player), function(more, digital2)
+local skip = {}
+for k, j in ipairs(redo) do faces[j], skip[j] = more[k] or faces[j], true end
+byHand(faces, digital or digital2, skip)
+end, "d6", title)
+end, "d6", title)
 return seq
 end
 function ACTIVATION.blazeRound(seq, gen, total, per, player)
 local again = { plans = seq.plans, blazed = true, total = total, per = per, weapon = seq.weapon, dice = {},
 hurt = seq.hurt, conc = seq.conc, shown = seq.shown, attackSeq = seq.attackSeq,
-remote = seq.remote }
+remote = seq.remote, rrUsed = seq.rrUsed }
 for _, k in ipairs(gen) do again.dice[#again.dice + 1] = { plan = k, blazed = true } end
 return ACTIVATION.woundRoll(again, player)
 end
@@ -12696,6 +13087,10 @@ end
 b.faces, b.kinds, b.hls = out.faces, out.kinds, out.hls
 b.tags, b.half = next(out.tags) and out.tags or nil, next(out.half) and out.half or nil
 return b
+end
+function rerollUsed(t)
+local s = ACTIVATION.seqs[tonumber(type(t) == "table" and t.token or t) or 0]
+if s then s.rrUsed = true end
 end
 function rollWounds(plan, player)
 if type(plan) ~= "table" then return nil end
@@ -12873,8 +13268,10 @@ if precise then sv, none, cover = nil, nil, nil end
 local by = cover and t.coverBy and tostring(t.coverBy) or nil
 if n >= 1 and cover and (cover > 0 or by) and sv then
 local ok, obj = pcall(function() return t.from and getObjectFromGUID(t.from) end)
+local extra, extraBy = ACTIVATION.coverExtra()
 local q = { test = "question", cover = true, keep = true, pair = true, value = 0, coverBy = by,
-title = "Save: Cover Bonus", obj = ok and obj or nil, ink = rgbOf(COL.valueMod) }
+title = "Save: Cover Bonus", obj = ok and obj or nil, ink = rgbOf(COL.valueMod),
+extra = extra > 0 and extra or nil, extraBy = extraBy }
 q.done = function(yes, _, who)
 if not yes then
 chat(string.format("%s - %s called off: no saves", fighter.name, from))
@@ -12882,6 +13279,7 @@ ACTIVATION.seqEnd(t)
 return
 end
 struck()
+if q.extra and q.value > 0 then t.coverPlus = q.extraBy end
 ACTIVATION.rollSaves(t, q.value, who or t.color)
 end
 ACTIVATION.later(shown, function()
@@ -12991,7 +13389,7 @@ local v, it = invFor(need)
 local k = v or need
 local ok = k ~= nil and f > CFG.saveFails and f >= k
 if ok then saved = saved + 1 else failed[#failed + 1] = ACTIVATION.wound(t, i) end
-hls[i] = ok and UP or MOD
+hls[i] = ok and (v and COL.diceInv or UP) or (f <= CFG.saveFails and COL.diceOut or MOD)
 local mark = v and needText(v, true) or need and needText(need)
 or precise(i) or "no save"
 first = first or mark
@@ -13037,6 +13435,7 @@ local r = precise(i)
 if r and not said[r] then said[r], why[#why + 1] = true, r end
 end
 if proof and not all then why[#why + 1] = proof .. ": AP ignored" end
+if t.coverPlus and cover > 0 and not all then why[#why + 1] = tostring(t.coverPlus) end
 local by = burnt or (v0 and invItem)
 if by then why[#why + 1] = by.name end
 local byInv = not mixed and first and first:find("^Inv") and not all and sv and not none
@@ -13741,7 +14140,7 @@ local nv = ACTIVATION.nerve
 if not nv then return nil end
 if type(n) == "table" then n = n.value end
 if nv.cover then
-nv.value = clamp(math.floor(tonumber(n) or nv.value or 0), 0, ACTIVATION.coverMax())
+nv.value = clamp(math.floor(tonumber(n) or nv.value or 0), 0, ACTIVATION.coverMax() + (nv.extra or 0))
 ACTIVATION.draw()
 return nv.value
 end
@@ -14157,18 +14556,8 @@ return nil
 end
 function ACTIVATION.fallAsk(player)
 if fighter.outOfAction then return nil end
-local fly = ACTIVATION.flying()
-if fly then
-if ACTIVATION.roll and not ACTIVATION.roll.rolling then ACTIVATION.hideDice() end
-ACTIVATION.openCheck({ test = "question", yes = true, title = CFG.flyAsk, item = fly,
-done = function(yes)
-if not yes or fighter.outOfAction then return end
-chat(string.format("%s is Flying (%s) -- a fall does them no harm", fighter.name, fly), rgbOf(COL.valueUp))
-end })
-return "asked"
-end
 local wings = SKILL.with("jumpDown")[1]
-if wings and #SKILL.with("noFall") == 0 then
+if wings then
 if ACTIVATION.roll and not ACTIVATION.roll.rolling then ACTIVATION.hideDice() end
 ACTIVATION.openCheck({ test = "question", yes = true, title = CFG.jumpDownAsk, item = wings.name,
 done = function(yes)
@@ -14347,6 +14736,113 @@ end
 end
 go()
 end })
+end
+function ACTIVATION.switchItem(it, player)
+local on = not SKILL.inUse(it)
+local UP, MOD = rgbOf(COL.valueUp), rgbOf(COL.valueMod)
+if it.boost then
+if on then
+if it.once then
+fighter.usedOnce = fighter.usedOnce or {}
+fighter.usedOnce[it.key] = true
+ui.drawActions()
+end
+ACTIVATION.boost({ key = it.key, label = (it.label or it.name) .. " (set by hand)", boost = it.boost }, UP)
+else
+fighter.boosted[it.key] = nil
+if next(fighter.boosted) == nil then fighter.boosted = nil end
+chat(string.format("%s - %s ends (set by hand)", fighter.name, it.label or it.name), MOD)
+ui.drawStats()
+end
+elseif type(it.booster) == "table" then
+fighter.jumping = on and it.key or nil
+chat(string.format(on and "%s uses their %s (set by hand)" or "%s's %s is off (set by hand)",
+fighter.name, it.name), on and UP or MOD)
+if not ACTIVATION.traitsCheck() then
+ui.drawStats()
+TRAIT_RULES.drawWeapons()
+end
+elseif type(it.chems) == "table" then
+if on then return ACTIVATION.chems(it, player) ~= nil end
+wyrdHex({ id = ACTIVATION.chemsId(it) })
+chat(string.format("%s - %s wear off (set by hand)", fighter.name, it.name), MOD)
+end
+return on
+end
+function ACTIVATION.chemsId(it) return "chems_" .. tostring(it.key) end
+function ACTIVATION.chems(it, player, go)
+local c = type(it.chems) == "table" and it.chems or {}
+local sides = clamp(math.floor(tonumber(c.dice) or 3), 1, 6)
+local stat, low, set = tostring(c.stat or "A"), tonumber(c.low) or 0, tonumber(c.set) or 1
+local title = string.format("%s (D%d)", it.name, sides)
+ACTIVATION.rolling(title)
+throwDice(1, colorOf(player), function(faces, digital)
+local f = faces[1] or 1
+local n = math.max(1, math.ceil(f * sides / 6))
+local bad = n <= low
+local value = { label = it.name, by = fighter.name, round = true, gear = true }
+if bad then value.base = { [stat] = set } else value.mods = { [stat] = n } end
+wyrdHex({ id = ACTIVATION.chemsId(it), value = value })
+local ink = bad and COL.valueMod or COL.valueUp
+ACTIVATION.showDice{ title = title, kind = "d6", faces = { f }, hl = ink,
+sum = bad and string.format("%s %d", stat, set) or "+" .. n, sumInk = ink }
+chat(string.format("%s - %s (D%d): %d = %s until the end of the round%s", fighter.name, it.name, sides, f,
+bad and string.format("%s %d", stat, set) or string.format("+%d %s", n, stat),
+digital and " (rolled digitally)" or ""), rgbOf(ink))
+if go then ACTIVATION.later(ACTIVATION.roll, go) end
+end, "d6", title)
+return nil
+end
+function ACTIVATION.chemsAsk(player, go)
+local it = SKILL.with("chems")[1]
+if not (it and fighter.activation == "active") or SKILL.inUse(it) then return go() end
+if ACTIVATION.roll and not ACTIVATION.roll.rolling then ACTIVATION.hideDice() end
+ACTIVATION.openCheck({ test = "question", yes = true, title = CFG.chemsAsk, item = it.name,
+done = function(yes, _, who)
+if yes and fighter.activation == "active" then return ACTIVATION.chems(it, who or player, go) end
+go()
+end })
+end
+function ACTIVATION.erratic(player, go)
+local it = SKILL.with("erratic")[1]
+if not (it and fighter.activation == "active") then return go() end
+local e = type(it.erratic) == "table" and it.erratic or {}
+local sides = clamp(math.floor(tonumber(e.dice) or 3), 1, 6)
+local stat, base = tostring(e.stat or "M"), math.floor(tonumber(e.base) or 0)
+local inch = stat == "M" and '"' or ""
+local title = string.format("%s (%d%s + D%d%s)", it.name, base, inch, sides, inch)
+ACTIVATION.rolling(title)
+throwDice(1, colorOf(player), function(faces, digital)
+local f = faces[1] or 1
+local n = base + math.max(1, math.ceil(f * sides / 6))
+wyrdHex({ id = "erratic_" .. it.key, value = { label = it.name, by = fighter.name, base = { [stat] = n },
+gear = true } })
+ACTIVATION.showDice{ title = title, kind = "d6", faces = { f }, sum = string.format("%s %d%s", stat, n, inch) }
+chat(string.format("%s - %s: %d = %s %d%s until their next activation%s", fighter.name, title, f, stat, n, inch,
+digital and " (rolled digitally)" or ""))
+ACTIVATION.later(ACTIVATION.roll, go)
+end, "d6", title)
+end
+function ACTIVATION.regenerate(a, player)
+local r = type(a.regen) == "table" and a.regen or {}
+local need = clamp(math.floor(tonumber(r.roll) or 4), 2, 6)
+local title = string.format("%s (%d+)", a.label, need)
+ACTIVATION.rolling(title)
+throwDice(1, colorOf(player), function(faces, digital)
+local f = faces[1] or 1
+local ok = f >= need and not fighter.outOfAction
+local max, cur = tonumber(fighter.wounds.max) or 0, tonumber(fighter.wounds.current) or 0
+local n = ok and math.min(math.max(0, max - cur), math.max(1, math.floor(tonumber(r.heal) or 1))) or 0
+local ink = ok and COL.valueUp or COL.valueMod
+ACTIVATION.showDice{ title = title, kind = "d6", faces = { f }, hl = ink,
+sum = n > 0 and "+" .. n or nil, sumInk = ink }
+if n > 0 then setWounds(cur + n) end
+local what = not ok and "no wound regained"
+or n == 0 and "no wound lost to regain"
+or string.format("regains %d wound%s (%d/%d)", n, n == 1 and "" or "s", cur + n, max)
+chat(string.format("%s - %s: %d -- %s%s", fighter.name, title, f, what, digital and " (rolled digitally)" or ""),
+rgbOf(ink))
+end, "d6", title)
 end
 function ACTIVATION.insane(player, go)
 if conditionCount("insanity") <= 0 then return go() end
@@ -15061,11 +15557,11 @@ end
 ui.drawStats()
 return true
 end
-function ACTIVATION.turnOver()
+function ACTIVATION.turnOver(hand)
 ACTIVATION.readyReliables()
 local changed = false
 for id, h in pairs(fighter.hexes or {}) do
-if h.turn then fighter.hexes[id], changed = nil, true end
+if h.turn or (h.round and not hand) then fighter.hexes[id], changed = nil, true end
 end
 if fighter.hexes and next(fighter.hexes) == nil then fighter.hexes = nil end
 local w = fighter.wyrd
@@ -15201,11 +15697,6 @@ function fallingDown(height)
 local wings = ACTIVATION.wings
 ACTIVATION.wings = nil
 if fighter.outOfAction then return nil end
-local chute = SKILL.with("noFall")[1]
-if chute then
-chat(string.format("%s has a %s -- a fall does them no harm", fighter.name, chute.name), rgbOf(COL.valueUp))
-return 0
-end
 if type(height) == "table" then height = height.value end
 local h = clamp(math.floor(tonumber(height) or (CFG.fallLevels or {})[1] or 3), 1, ACTIVATION.FALL_MAX)
 ACTIVATION.openCheck({ test = "height", title = "Falling Down", stat = "Height", value = h, wings = wings })
@@ -15227,19 +15718,30 @@ function ACTIVATION.land(height, passed, test, player)
 if fighter.outOfAction then return end
 local levels = type(CFG.fallLevels) == "table" and CFG.fallLevels or {}
 local low, high = tonumber(levels[1]) or 3, tonumber(levels[2]) or 6
-local left = height - (passed and (tonumber(CFG.fallSave) or 3) or 0)
+local feet = SKILL.with("fallLess")[1]
+local less = feet and math.max(0, tonumber(feet.fallLess) or 0) or 0
+local left = height - (passed and (tonumber(CFG.fallSave) or 3) or 0) - less
 local level = left <= 0 and 0 or left < low and 1 or left <= high and 2 or 3
 local catfall = #SKILL.with("catfall") > 0
 local lowered = catfall and level > 1
 if lowered then level = level - 1 end
 local line = string.format('%s falls %g"', fighter.name, height)
-if passed then line = line .. string.format(', counting as %g"', math.max(0, left)) end
+if passed or less > 0 then line = line .. string.format(', counting as %g"', math.max(0, left)) end
+if less > 0 then line = line .. string.format(' (%s -%g")', feet.name, less) end
 if lowered then line = line .. ", a level less with Catfall" end
+local chute = SKILL.with("noFall")[1]
+local safe = ACTIVATION.flying() or (chute and chute.name) or nil
 local fall = { height = height, counted = math.max(0, left), level = level, catfall = catfall,
-passed = passed == true }
+passed = passed == true, safe = safe }
 if level == 0 then
 chat(line .. " -- no harm done", rgbOf(COL.valueUp))
 onFallen(player, fall)
+return
+end
+if safe then
+chat(line .. string.format(" -- no harm (%s)", safe), rgbOf(COL.valueUp))
+onFallen(player, fall)
+if fighter.activation == "active" then completeActivation() end
 return
 end
 if level >= 2 then
@@ -15288,15 +15790,19 @@ end, "injury", title)
 end
 function ACTIVATION.fallEnd(catfall, player)
 if fighter.outOfAction then return end
+local function over()
+if not fighter.outOfAction and fighter.activation == "active" then completeActivation(player) end
+end
 local function down()
 if fighter.outOfAction then return end
 if fighter.status == "active" then setStatus("suppressed") end
-if fighter.activation == "active" then completeActivation(player) end
+over()
 end
 if not catfall or fighter.status ~= "active" then return down() end
 ACTIVATION.agility({ why = "Catfall", after = ACTIVATION.roll, done = function(passed)
 if not passed then return down() end
 chat(string.format("%s lands on their feet -- not Suppressed", fighter.name), rgbOf(COL.valueUp))
+over()
 end }, player)
 end
 ACTIVATION.SHORT = { M = "Mov" }
@@ -16364,6 +16870,7 @@ function onPickUp(playerColor)
 if not engage.pending then engage.spot = positionOf(self) or engage.spot end
 end
 function onDrop(playerColor)
+if ui.built then ui.place() end
 engage.token, engage.pending = engage.token + 1, true
 local token, frames, from = engage.token, 0, engage.spot
 local function go()
@@ -16411,7 +16918,7 @@ end
 local SELF_UPDATE    = false
 local REPO_BASE      = "https://raw.githubusercontent.com/feuerfritas/antares-tts-tools/main"
 local TOOL_ID        = "mundane-importer"
-local TOOL_VERSION   = "3.1.1"                 -- bumped with manifest.json
+local TOOL_VERSION   = "3.2.0"                 -- bumped with manifest.json
 local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-importer"
 
 -- Fixed conventions. MIN_BYTES only has to be large enough to throw out error

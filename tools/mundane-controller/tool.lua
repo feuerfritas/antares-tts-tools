@@ -537,9 +537,29 @@ statuses = { "active", "suppressed" } },
 { name = "Vox Array", desc = "", costs = { group_activation = "F" } },
 { name = "Magnacles", desc = "", action = "D", type = "close", label = "Restrain",
 statuses = { "engaged" }, restrain = { test = "agility", fail = "webbed", freeBy = "S" } },
+{ name = "Orrus Hunting Rig", desc = "", tierInv = { 6, 5, 4 } },
+{ name = "Sovereign Hunting Rig", desc = "", tierInv = { 6, 5 } },
+{ name = "Yeld Hunting Rig", desc = "", tierCover = { tier = 2, bonus = 1 } },
 { name = "Corpse Grinder Cult Icon", desc = "", action = "S", type = "utility", label = "Enrage",
 statuses = { "active" },
 enrage = { range = 6, dice = 3, stat = "M", needReady = true, needStatus = "active" } },
+}
+RULES.abilities = {
+{ name = "Frenzied", desc = "", condition = "frenzy" },
+{ name = "Fear Inducing", desc = "", condition = "fearsome" },
+{ name = "Precognition", desc = "", inv = 4, invTag = { tag = "caryatid prime", inv = 3 } },
+{ name = "Poison Blood", desc = "", toxinReroll = 1 },
+{ name = "Regenerate", desc = "", action = "S", type = "utility", statuses = { "active" },
+regen = { roll = 4, heal = 1 } },
+{ name = "Lands On Their Feet", desc = "", aka = { "Lands On Its Feet" }, fallLess = 3 },
+{ name = "Combat Chems Stash", desc = "", aka = { "Combat Chem Stash" },
+chems = { dice = 3, stat = "A", low = 1, set = 1 } },
+{ name = "Rule Of Iron", desc = "", bottleReroll = true },
+{ name = "Erratic Movement", desc = "", erratic = { stat = "M", base = 3, dice = 3 } },
+{ name = "Ambush Predator", desc = "", action = "D", type = "utility", label = "Fade", statuses = { "active" } },
+{ name = "Small Target", desc = "", smallTarget = -1 },
+{ name = "Ashwing Lure", desc = "", action = "S", type = "utility", label = "Deploy Lure",
+statuses = { "active" } },
 }
 RULES.accessories = {
 { name = "Focusing Crystal" },
@@ -657,6 +677,7 @@ knockback = 1,
 rapidOneHit = false,
 unstableAll = true,
 saveFails = 2,
+weaponInv = { { name = "Mirror Shield", tierInv = { false, 6, 6, 5 } } },
 coverShort = 1,
 coverLong = 2,
 coverTemplate = 1,
@@ -671,7 +692,7 @@ RULES.PARTS = {
 actionTypes = "map", actions = "key", statusActions = "map", conditions = "key",
 skills = "name", wargear = "name", statRolls = "map", limits = "map",
 traits = "map", injury = "map", injuryDice = "list", firepower = "list",
-cfg = "values", accessories = "name",
+cfg = "values", accessories = "name", abilities = "name",
 }
 function RULES.copy(v)
 if type(v) ~= "table" then return v end
@@ -834,6 +855,10 @@ rules = { cfg = { dicePause = 4.5 } } },
 offDesc = "Nothing shows who is in range before an action is taken: distances are judged by eye.",
 desc = "The cursor on Group Activation or Distribute Ammo highlights friendly fighters within range.",
 rules = { cfg = { preMeasure = true } } },
+{ id = "all_play", off = "Players on the Scoreboard play", name = "All Players play", gameplay = true,
+offDesc = "Once two players' gangs are on the side panels, only they play: everyone else seated only watches.",
+desc = "Every seated player plays, whoever is on the side panels: for games of three or more gangs.",
+rules = nil },
 { id = "performance", off = "Quality Mode", name = "Performance Mode", gameplay = true,
 offDesc = "The UI Card dynamically rotates with the camera.",
 desc = "The UI Card updates once after rotating the camera.",
@@ -1052,7 +1077,8 @@ for chars, em in pairs({ [" ijlI.,|'"] = 0.278, ["ft():-!;[]/"] = 0.333, r = 0.3
 W = 0.944, ["@"] = 0.975 }) do
 for c in chars:gmatch(".") do SHAPE.EM[c] = em end
 end
-SHAPE.SIGNS = { { "︎", "" }, { "✉", "G" }, { "●", "n" }, { "○", "n" }, { "°", "r" }, { "▲", "W" }, { "▼", "W" } }
+SHAPE.SIGNS = { { "︎", "" }, { "✉", "G" }, { "●", "n" }, { "○", "n" }, { "°", "r" }, { "▲", "W" }, { "▼", "W" },
+{ "◄", "W" }, { "►", "W" } }
 function SHAPE.width(s, size)
 s = tostring(s or "")
 for _, sign in ipairs(SHAPE.SIGNS) do s = s:gsub(sign[1], sign[2]) end
@@ -1153,11 +1179,11 @@ asking = false, token = 0,
 local SETUP = {
 ROWS = {
 { label = "Map Size", map = true },
-{ label = "Roll for Deployment", key = "deployment", say = "Deployment", deploy = true,
+{ label = "Roll for Deployment", key = "deployment", say = "Deployment", deploy = true, cycle = true,
 results = { "Sniping Range", "Face Off", "Stand Off", "Ambush", "Free for All", "Chance Encounter" } },
-{ label = "Roll for Objective", key = "objective", say = "Objective",
+{ label = "Roll for Objective", key = "objective", say = "Objective", cycle = true,
 results = { "King of the Hive", "Turf War", "Tunnel Clash", "Object Lesson", "Flank 'em", "Burn Them Out" } },
-{ label = "Roll for Crews", key = "crews", say = "Crew",
+{ label = "Roll for Crews", key = "crews", say = "Crew", cycle = true,
 results = { "Hybrid (3 + D3) - Reinforcements (5) - D3 per Round", "Custom (10)", "Hybrid (3 + 4)",
 "Attacker: Hybrid (4 + 4)  ||  Defender: Custom (3) - Reinforcements (7) - D3 per Round",
 "Custom (5)", "Hybrid (D3 + 5)" },
@@ -1177,20 +1203,31 @@ HEAD = 48, HEAD_FONT = 30,
 TOP = 76, BOTTOM = 18, INSET = 26, GAP = 7, CUT = 12,
 FONT = 18, START_FONT = 22,
 TOOL_W = 34, TOOL_GAP = 6, TOOL_CUT = 6, TOOL_FONT = 13, ARROW_FONT = 10,
+CYCLE_W = 26, CYCLE_GAP = 5, CYCLE_FONT = 14,
 ATTACKER = "#E0B830", DEFENDER = "#2BB3AD",
 SAY = { 1, 0.85, 0.4 },
 }
 function SETUP.place(k)
-local col, n = LAYOUT.MID, #SETUP.ROWS
+local col, n, row = LAYOUT.MID, #SETUP.ROWS, SETUP.ROWS[k]
 local x0, x1 = col[1] + SETUP.INSET, col[3] - SETUP.INSET
 local h = (col[4] - SETUP.BOTTOM - SETUP.TOP - (n - 1) * SETUP.GAP) / n
 local y0 = SETUP.TOP + (k - 1) * (h + SETUP.GAP)
-if not SETUP.ROWS[k].deploy then return { x0, y0, x1, y0 + h } end
+if not (row.deploy or row.cycle) then return { x0, y0, x1, y0 + h } end
+local tools = {}
+if row.cycle then
+local cw, g = SETUP.CYCLE_W, SETUP.CYCLE_GAP
+tools.prev = { x0, y0, x0 + cw, y0 + h }
+tools.next = { x1 - cw, y0, x1, y0 + h }
+x0, x1 = x0 + cw + g, x1 - cw - g
+end
+if row.deploy then
 local tw, g = SETUP.TOOL_W, SETUP.TOOL_GAP
-return { x0, y0, x1 - 2 * (tw + g), y0 + h },
-{ turn = { x1 - 2 * tw - g, y0, x1 - tw - g, y0 + h },
-up = { x1 - tw, y0, x1, y0 + h / 2 - 2 },
-down = { x1 - tw, y0 + h / 2 + 2, x1, y0 + h } }
+tools.turn = { x1 - 2 * tw - g, y0, x1 - tw - g, y0 + h }
+tools.up = { x1 - tw, y0, x1, y0 + h / 2 - 2 }
+tools.down = { x1 - tw, y0 + h / 2 + 2, x1, y0 + h }
+x1 = x1 - 2 * (tw + g)
+end
+return { x0, y0, x1, y0 + h }, tools
 end
 function SETUP.side(n)
 local team = TEAM.of(n)
@@ -1204,10 +1241,10 @@ local text = row.key == "crews" and row.results[SETUP.rolled.crews or 0]
 if text then
 local out = {}
 for part in (text .. "||"):gmatch("(.-)||") do
-local each = part:match("Reinforcements %(%d+%) %- (%S+) per Round")
+local limit, each = part:match("(Reinforcements %(%d+%)) %- (%S+) per Round")
 if each then
 local who = trim(part):match("^(%a+):")
-out[#out + 1] = (who and who .. ": " or "") .. "Reinforcements - " .. each
+out[#out + 1] = (who and who .. ": " or "") .. limit .. " - " .. each
 end
 end
 return #out > 0 and table.concat(out, ", ") or nil
@@ -1238,15 +1275,22 @@ local out = { string.format('<Panel id="setupPanel" active="%s" width="%d" heigh
 tostring(turn < 1), PANEL_W, PANEL_H),
 SHAPE.text((col[1] + col[3]) / 2, SETUP.HEAD, col[3] - col[1] - 80, SETUP.HEAD_FONT * 1.4, "GAME SETUP",
 SETUP.HEAD_FONT, LOOK.HEAD) }
-local cut = { SETUP.CUT, 0, SETUP.CUT, 0 }
+local c = SETUP.CUT
+local cut, square = { c, 0, c, 0 }, { 0, 0, 0, 0 }
+local arrow = { fill = LOOK.BUTTONS.plain.fill, line = LOOK.GOLD, ink = LOOK.GOLD }
 for k, row in ipairs(SETUP.ROWS) do
 local box, tools = SETUP.place(k)
 local text, size = SETUP.view(k)
-out[#out + 1] = SHAPE.button({ box = box, cut = cut, look = row.start and "gold" or "plain", label = text,
+out[#out + 1] = SHAPE.button({ box = box, cut = row.cycle and square or cut, look = row.start and "gold" or "plain", label = text,
 size = size, fit = false, fn = row.start and "onAdvanceTurn" or "onSetup",
 btn = "setupBtn_" .. k, txt = "setupTxt_" .. k })
-if tools then
-local square = { 0, 0, 0, 0 }
+if tools and tools.prev then
+out[#out + 1] = SHAPE.button({ box = tools.prev, cut = { c, 0, 0, 0 }, look = arrow, label = "◄",
+size = SETUP.CYCLE_FONT, fit = false, fn = "onSetupCycle", btn = "setupPrev_" .. k })
+out[#out + 1] = SHAPE.button({ box = tools.next, cut = { 0, 0, c, 0 }, look = arrow, label = "►",
+size = SETUP.CYCLE_FONT, fit = false, fn = "onSetupCycle", btn = "setupNext_" .. k })
+end
+if tools and tools.turn then
 out[#out + 1] = SHAPE.button({ box = tools.turn, cut = { SETUP.TOOL_CUT, 0, SETUP.TOOL_CUT, 0 }, label = "90°",
 size = SETUP.TOOL_FONT, fit = false, fn = "onDeployTool", btn = "deployTurn" })
 out[#out + 1] = SHAPE.button({ box = tools.up, cut = square, label = "▲", size = SETUP.ARROW_FONT,
@@ -1802,7 +1846,8 @@ end
 end
 if not gone and (ld or info.name) then
 out[#out + 1] = { name = info.name or obj.getName(), ld = ld, loner = info.loner == true,
-will = tonumber(info.ironWill) or 0 }
+will = tonumber(info.ironWill) or 0,
+reroll = info.bottleReroll and tostring(info.bottleReroll) or nil }
 end
 end
 end
@@ -2170,6 +2215,7 @@ TEAM.say(gone, "leaving", team)
 TEAM.apply(true)
 end
 function TEAM.playing()
+if HOMEBREW.on.all_play then return nil end
 local steams, colors, sides, people = {}, {}, 0, 0
 for n = 1, 2 do
 local known = false
@@ -2256,10 +2302,14 @@ end
 function TEAM.tellCards(force)
 local msg = TEAM.playingMsg()
 local sig = msg.all and "all" or table.concat(msg.colors, ",")
-if sig == TEAM.told and not force then return end
+if sig == TEAM.told and not force then return nil end
 TEAM.told = sig
+local told = 0
 local ok, objs = pcall(function() return getObjectsWithTag(IMPORT_TAG) end)
-for _, obj in ipairs(ok and type(objs) == "table" and objs or {}) do callIfHas(obj, "setPlaying", msg) end
+for _, obj in ipairs(ok and type(objs) == "table" and objs or {}) do
+if callIfHas(obj, "setPlaying", msg) then told = told + 1 end
+end
+return told
 end
 local function seatsMoved() Wait.time(function() TEAM.tellCards() end, 0.5) end
 function onPlayerChangeColor() seatsMoved() end
@@ -2723,20 +2773,30 @@ local key = BOTTLE.key(gang)
 if BOTTLE.due[key] == "due" then BOTTLE.due[key] = "done" end
 BOTTLE.drawSlot(sl)
 local color = player and player.color or nil
-BOTTLE.throw(n, color, function(faces, digital)
+local iron = nil
+for _, f in ipairs(target and BOTTLE.fighters(gang) or {}) do iron = iron or (f.reroll and f) end
+local function read(faces, digital, again)
 local total = faces[1] + faces[2]
 local verdict = nil
+local head = again and string.format("Bottle Check (2D6, re-rolled: %s)", again) or "Bottle Check (2D6)"
 if not target then
 verdict = "no Ld to test against (set one on the Ld diamond)"
 elseif total <= target then
 verdict = string.format("needs %d or less%s: PASS -- the gang holds its nerve",
 target, who and (" (" .. who .. ")") or "")
+elseif iron and not again then
+DICE.announce(string.format("[%s] %s: %d + %d = %d, needs %d or less: FAIL -- re-rolled (%s's %s)%s",
+gang, head, faces[1], faces[2], total, target, iron.name, iron.reroll,
+digital and " (rolled digitally)" or ""), { 1, 0.55, 0.2 })
+return BOTTLE.throw(n, color, function(f2, d2)
+read(f2, d2, string.format("%s, %s", iron.reroll, tostring(total)))
+end)
 else
 verdict = string.format("needs %d or less%s: FAIL%s -- %s of %s must leave the battlefield",
 target, who and (" (" .. who .. ")") or "", total == 12 and " (a natural 12)" or "",
 total == 12 and "2 models" or "1 model", gang)
 end
-DICE.announce(string.format("[%s] Bottle Check (2D6): %d + %d = %d, %s%s", gang, faces[1], faces[2], total,
+DICE.announce(string.format("[%s] %s: %d + %d = %d, %s%s", gang, head, faces[1], faces[2], total,
 verdict, digital and " (rolled digitally)" or ""),
 (target and total <= target) and { 0.3, 1, 0.4 } or { 1, 0.35, 0.3 })
 __nqs_mundane_bus.emit({
@@ -2753,7 +2813,8 @@ models_leaving = (target and total > target) and (total == 12 and 2 or 1) or nil
 },
 player = color,
 })
-end)
+end
+BOTTLE.throw(n, color, function(faces, digital) read(faces, digital) end)
 end
 local function everyFighter(fn, arg)
 local skip, updated = {}, 0
@@ -2844,6 +2905,20 @@ digital and " (rolled digitally)" or ""), SETUP.SAY)
 if row.deploy then DEPLOY.spawn(faces[1], row.results[faces[1]]) end
 if was ~= faces[1] then SETUP.busRow(k, player and player.color or nil) end
 end })
+end
+function onSetupCycle(player, value, id)
+if TEAM.refuse(player) then return end
+local dir, k = tostring(id or ""):match("^setup(%a+)_(%d+)$")
+k = tonumber(k)
+local row = k and SETUP.ROWS[k]
+if not (row and row.cycle and row.results) or SETUP.rolling[k] then return end
+local n, face = #row.results, SETUP.rolled[row.key]
+if dir == "Next" then face = face and face % n + 1 or 1
+elseif dir == "Prev" then face = face and (face - 2) % n + 1 or n
+else return end
+SETUP.rolled[row.key] = face
+SETUP.draw(k)
+if row.deploy then DEPLOY.spawn(face, row.results[face]) end
 end
 function SETUP.nextMap(k)
 local i = 1
@@ -3106,6 +3181,12 @@ self.UI.setAttribute("playSection", "active", tostring(not HOMEBREW.page))
 self.UI.setAttribute("homebrewPage", "active", tostring(HOMEBREW.page))
 SHAPE.paint("homebrewBtn", "plain", HOMEBREW.button())
 end
+function HOMEBREW.refresh()
+local changed, told = RULES.refresh()
+local moved = TEAM.tellCards()
+if moved then return true, math.max(told, moved) end
+return changed, told
+end
 function HOMEBREW.say(what, changed, told)
 printToAll(string.format("%sHomebrew: %s -- %s.", CHAT_PREFIX, what,
 changed and string.format("%d fighter(s) told", told) or "no change to the rules"), { 1, 0.7, 0.2 })
@@ -3130,7 +3211,7 @@ end
 end
 HOMEBREW.show(false)
 if #what == 0 then return false end
-local changed, told = RULES.refresh()
+local changed, told = HOMEBREW.refresh()
 HOMEBREW.say(table.concat(what, ", "), changed, told)
 return true
 end
@@ -3143,7 +3224,7 @@ HOMEBREW.on[id] = on == true or nil
 HOMEBREW.pick[id] = HOMEBREW.on[id]
 HOMEBREW.draw(i)
 SHAPE.paint("homebrewBtn", "plain", HOMEBREW.button())
-local changed, told = RULES.refresh()
+local changed, told = HOMEBREW.refresh()
 HOMEBREW.say(hbText(on and set.name or set.off), changed, told)
 return true
 end
@@ -3340,7 +3421,7 @@ end
 local SELF_UPDATE    = false
 local REPO_BASE      = "https://raw.githubusercontent.com/feuerfritas/antares-tts-tools/main"
 local TOOL_ID        = "mundane-controller"
-local TOOL_VERSION   = "3.1.1"                 -- bumped with manifest.json
+local TOOL_VERSION   = "3.2.0"                 -- bumped with manifest.json
 local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-controller"
 
 -- Fixed conventions. MIN_BYTES only has to be large enough to throw out error
