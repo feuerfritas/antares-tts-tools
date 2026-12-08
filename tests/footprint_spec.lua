@@ -1,8 +1,11 @@
 -- Offline checks for S3 (base footprints): the pure functions of the card's
--- MODEL block are loaded straight out of tools/mundane-importer/tool.lua.
+-- MODEL block are loaded straight out of the tools' own scripts. Since v4.0.0 the
+-- card runs in the Controller, so its copy of the block is there.
 --   lua tests/footprint_spec.lua            (from the repo root)
-local PATH = "tools/mundane-importer/tool.lua"
-local f = assert(io.open(PATH, "rb")); local src = f:read("a"); f:close()
+local src = ""
+for _, path in ipairs({ "tools/mundane-importer/tool.lua", "tools/mundane-controller/tool.lua" }) do
+  local f = assert(io.open(path, "rb")); src = src .. "\n" .. f:read("a"); f:close()
+end
 
 -- both copies of the MODEL block (importer, card) must stay identical
 local blocks = {}

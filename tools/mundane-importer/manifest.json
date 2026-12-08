@@ -1,37 +1,49 @@
 {
   "stable": {
-    "version": "3.2.0",
+    "version": "4.0.0",
     "notes": [
-    "Spyrer special abilities (invulerable saves)",
-    "Rerolls reworked and Reroll/Modifier to Wound added",
-    "Performance improvements / faster loading",
-    "Game-setup like Deployment Zone, Crew Table, etc. now manually selectable"
+      "Saves are much smaller now",
+      "Faster card building when loading a table, importing a gang or changing seats",
+      "Menus and weapon popups stay open a little longer after the cursor leaves",
+      "Bug fixes"
     ]
   },
   "history": [
-    {"version": "3.1.1",
-    "notes": [
-    "Heavy Hand Weapon rule adjusted, supports Mounted fighters now"
-    ]
+    {
+      "version": "3.2.0",
+      "notes": [
+        "Spyrer special abilities (invulerable saves)",
+        "Rerolls reworked and Reroll/Modifier to Wound added",
+        "Performance improvements / faster loading",
+        "Game-setup like Deployment Zone, Crew Table, etc. now manually selectable"
+      ]
     },
-    {"version": "3.1.0",
-    "notes": [
-    "Loading and performance improvements",
-    "Spectating works correctly now",
-    "- Seat as Grey for performance",
-    "- Seat as a Color for the full experience",
-    "1v1, 1v2, 2v2 is supported now. Move another fighter to the scoreboard to initialize a team"
-    ]
+    {
+      "version": "3.1.1",
+      "notes": [
+        "Heavy Hand Weapon rule adjusted, supports Mounted fighters now"
+      ]
     },
-    {"version": "3.0.0",
-    "notes": [
-    "Full Template, Blast and Unstable attacks support (+Homebrew option for unstable)",
-    "Dice effect tags (Shred, Blaze, Rending...) and much better chat messages",
-    "99% of skills, wargear and weapon traits are now fully integrated. All gang rules supported",
-    "Custom backgrounds for the UI: PNGs with transparency, any image height (they work now)",
-    "Online reference page for all supported abilities, rules, skills and traits (also on the Controller)",
-    "Many smaller fixes and readability improvements"
-    ]
+    {
+      "version": "3.1.0",
+      "notes": [
+        "Loading and performance improvements",
+        "Spectating works correctly now",
+        "- Seat as Grey for performance",
+        "- Seat as a Color for the full experience",
+        "1v1, 1v2, 2v2 is supported now. Move another fighter to the scoreboard to initialize a team"
+      ]
+    },
+    {
+      "version": "3.0.0",
+      "notes": [
+        "Full Template, Blast and Unstable attacks support (+Homebrew option for unstable)",
+        "Dice effect tags (Shred, Blaze, Rending...) and much better chat messages",
+        "99% of skills, wargear and weapon traits are now fully integrated. All gang rules supported",
+        "Custom backgrounds for the UI: PNGs with transparency, any image height (they work now)",
+        "Online reference page for all supported abilities, rules, skills and traits (also on the Controller)",
+        "Many smaller fixes and readability improvements"
+      ]
     },
     {
       "version": "2.0.0",
