@@ -6,6 +6,12 @@ function __nqs_mundane_bus.publish(json_string)
 for _, obj in ipairs(getObjectsWithTag("gamerecorder")) do
 pcall(obj.call, "bus_publish", json_string)
 end
+-- NQS's dice bar shows rolls on screen. Only when Global says it has one:
+-- calling a function Global lacks prints an error that pcall does not catch.
+if string.find(json_string, '"kind"%s*:%s*"roll"') then
+local okv, has = pcall(function() return Global.getVar("NQS_DICE_BAR") end)
+if okv and has ~= nil then pcall(function() Global.call("diceBarRoll", { json = json_string }) end) end
+end
 end
 function __nqs_mundane_bus.nextSeq()
 __nqs_mundane_bus.__seq = __nqs_mundane_bus.__seq + 1
@@ -47,6 +53,12 @@ __nqs_mundane_bus = { __seq = 0, stamp_guid = true }
 function __nqs_mundane_bus.publish(json_string)
 for _, obj in ipairs(getObjectsWithTag("gamerecorder")) do
 pcall(obj.call, "bus_publish", json_string)
+end
+-- NQS's dice bar shows rolls on screen. Only when Global says it has one:
+-- calling a function Global lacks prints an error that pcall does not catch.
+if string.find(json_string, '"kind"%s*:%s*"roll"') then
+local okv, has = pcall(function() return Global.getVar("NQS_DICE_BAR") end)
+if okv and has ~= nil then pcall(function() Global.call("diceBarRoll", { json = json_string }) end) end
 end
 end
 function __nqs_mundane_bus.nextSeq()
