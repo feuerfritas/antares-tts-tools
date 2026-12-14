@@ -42,8 +42,9 @@ jobs:
 
       - name: Install tts-mod-composer
         run: |
-          python -m pip install pipx
-          pipx install "git+https://gitlab.com/feuerfritas/tts-mod-composer.git@${COMPOSER_VERSION}"
+          # Plain pip, not pipx: this Python belongs to the job alone, and pipx
+          # refuses the runner image's shared /opt/pipx folder.
+          python -m pip install "git+https://gitlab.com/feuerfritas/tts-mod-composer.git@${COMPOSER_VERSION}"
 
       - name: Build the saved object
         run: |
