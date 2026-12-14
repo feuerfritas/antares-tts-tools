@@ -18199,6 +18199,7 @@ printToAll(string.format("%sRound %d: %d fighter(s) readied%s.", CHAT_PREFIX, tu
 { 0.3, 1, 0.4 })
 if turn == 1 then
 SETUP.tellAll()
+for i = 1, 2 do SETUP.setDone(i, false, player and player.color or nil) SETUP.drawJob(i) end
 if not SETUP.rolled.objective then
 printToAll(CHAT_PREFIX .. "No objective is set. Right-click the round to step back and choose one, or Custom.", SETUP.SAY)
 end
@@ -18232,6 +18233,7 @@ DICE.request({ kinds = { "d6" }, color = player and player.color or nil, done = 
 SETUP.rolling[k] = nil
 SETUP.set(row, faces[1], false, player and player.color or nil)
 SETUP.draw(k)
+if row.job then SETUP.drawJob(row.job) end
 DICE.announce(string.format("%s%s%s: %s%s", CHAT_PREFIX, row.say, row.job and " (" .. SETUP.side(row.job) .. ")" or "",
 row.results[faces[1]],
 digital and " (rolled digitally)" or ""), SETUP.SAY)
@@ -18269,6 +18271,13 @@ for k, row in ipairs(SETUP.ROWS) do if row.key == key then SETUP.busRow(k, mark.
 end
 function SETUP.tellAll()
 for _, row in ipairs(SETUP.ROWS) do if row.key then SETUP.tell(row.key) end end
+end
+function SETUP.untold()
+local out = {}
+for _, row in ipairs(SETUP.ROWS) do
+if row.key and SETUP.pending[row.key] and SETUP.said[row.key] ~= SETUP.rolled[row.key] then out[row.key] = true end
+end
+return out
 end
 function SETUP.setDone(n, on, color)
 local was = SETUP.done[n]
@@ -18692,7 +18701,7 @@ function onSave()
 return JSON.encode({ version = VERSION, turn = turn, vp = vp, vpNames = vpNames, bottle = BOTTLE.due, rules = RULES.custom,
 teams = { gangs = TEAM.gangs, tagged = TEAM.tagged },
 homebrew = HOMEBREW.list(), homebrewColours = HOMEBREW.colours, setup = { attacker = SETUP.attacker, rolled = SETUP.rolled, map = SETUP.map,
-picked = SETUP.picked, done = SETUP.done,
+picked = SETUP.picked, done = SETUP.done, untold = SETUP.untold(),
 deployTurn = DEPLOY.turn, deployTall = DEPLOY.tall } })
 end
 function onLoad(saved)
@@ -18734,6 +18743,10 @@ local face = row.key and tonumber((data.setup.rolled or {})[row.key])
 if face and (row.rollOff and (face == 1 or face == 2) or row.results and row.results[face]) then
 SETUP.rolled[row.key], SETUP.said[row.key] = face, face
 SETUP.picked[row.key] = type(picked) == "table" and picked[row.key] == true or nil
+if type(data.setup.untold) == "table" and data.setup.untold[row.key] == true then
+SETUP.said[row.key], SETUP.pending[row.key] = nil, {}
+Wait.time(function() SETUP.tell(row.key) end, SETUP.STILL)
+end
 if row.job then SETUP.done[row.job] = type(done) == "table" and done[row.job] == true end
 end
 end
