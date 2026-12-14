@@ -16210,7 +16210,8 @@ RAIL = { 656, 704 }, RAIL_GAP = 8, RAIL_CUT = 16, RAIL_FONT = 18, FEEDBACK_W = 4
 SIDE = {
 NAME = 44, NAME_W = 380, NAME_H = 64, NAME_FONT = 32, NAME_MIN = 14,
 NAME_RULE = 78, RULE_W = 300,
-VP_HEAD = 118, VP = 218, VP_FONT = 150, VP_HIT = { 90, 300 }, HEAD_FONT = 24,
+VP_HEAD = 118, VP = 218, VP_FONT = 150, VP_HIT = { 90, 274 }, HEAD_FONT = 24,
+JOB = { -150, 277, 150, 303 }, JOB_CUT = 6, JOB_FONT = 17,
 HINT = 200, HINT_GAP = 44, HINT_FONT = 30,
 VP_RULE = 308,
 ROLE = { -95, 328, 95, 366 }, ROLE_CUT = 10, ROLE_FONT = 22,
@@ -16478,7 +16479,9 @@ ROWS = {
 { label = "Roll for Deployment", key = "deployment", say = "Deployment", deploy = true, cycle = true,
 results = { "Sniping Range", "Face Off", "Stand Off", "Ambush", "Free for All", "Chance Encounter" } },
 { label = "Roll for Objective", key = "objective", say = "Objective", cycle = true,
-results = { "King of the Hive", "Turf War", "Tunnel Clash", "Object Lesson", "Flank 'em", "Burn Them Out" } },
+results = { "King of the Hive", "Turf War", "Tunnel Clash", "Object Lesson", "Flank 'em", "Burn Them Out", "Custom" } },
+{ label = "Side Job", key = "job1", job = 1, say = "Side Job", cycle = true },
+{ label = "Side Job", key = "job2", job = 2, say = "Side Job", cycle = true },
 { label = "Roll for Crews", key = "crews", say = "Crew", cycle = true,
 results = { "Hybrid (3 + D3) - Reinforcements (5) - D3 per Round", "Custom (10)", "Hybrid (3 + 4)",
 "Attacker: Hybrid (4 + 4)  ||  Defender: Custom (3) - Reinforcements (7) - D3 per Round",
@@ -16491,10 +16494,17 @@ button = { [1] = "Hybrid (3 + D3)\nReinforcements (5) - D3 per Round",
 { label = "Deployment (Defender starts)" },
 { label = "Start Game", start = true },
 },
+JOBS = { "Stitch 'em Up!", "The Package", "Settle a Score", "Crippling Strike", "Spread Unrest", "Protect the Future",
+"Custom" },
 attacker = 1,
 map = 36,
 rolled = {},
 rolling = {},
+picked = {},
+said = {},
+pending = {},
+done = { false, false },
+STILL = 2,
 HEAD = 48, HEAD_FONT = 30,
 TOP = 76, BOTTOM = 18, INSET = 26, GAP = 7, CUT = 12,
 FONT = 18, START_FONT = 22,
@@ -16503,9 +16513,13 @@ CYCLE_W = 26, CYCLE_GAP = 5, CYCLE_FONT = 14,
 ATTACKER = "#E0B830", DEFENDER = "#2BB3AD",
 SAY = { 1, 0.85, 0.4 },
 }
+for _, row in ipairs(SETUP.ROWS) do if row.job then row.results = SETUP.JOBS end end
 function SETUP.place(k)
-local col, n, row = LAYOUT.MID, #SETUP.ROWS, SETUP.ROWS[k]
+local col, n, row = LAYOUT.MID, #SETUP.ROWS - 1, SETUP.ROWS[k]
 local x0, x1 = col[1] + SETUP.INSET, col[3] - SETUP.INSET
+for i = 2, k do if SETUP.ROWS[i].job == 2 then k = k - 1 break end end
+if row.job == 1 then x1 = (x0 + x1 - SETUP.GAP) / 2
+elseif row.job == 2 then x0 = (x0 + x1 + SETUP.GAP) / 2 end
 local h = (col[4] - SETUP.BOTTOM - SETUP.TOP - (n - 1) * SETUP.GAP) / n
 local y0 = SETUP.TOP + (k - 1) * (h + SETUP.GAP)
 if not (row.deploy or row.cycle) then return { x0, y0, x1, y0 + h } end
@@ -16554,6 +16568,7 @@ local face = row.key and SETUP.rolled[row.key]
 if row.map then text = string.format('Map Size: %d" x %d"', SETUP.map, SETUP.map)
 elseif SETUP.rolling[k] then text = "Rolling..."
 elseif face and row.rollOff then text = SETUP.side(face) .. " chooses"
+elseif row.job then text = face and row.results[face] or SETUP.side(row.job) .. ":\n" .. row.label
 elseif face then text = row.say .. ": " .. (row.button and row.button[face] or row.results[face])
 elseif row.start then text = text:upper()
 end
@@ -16605,6 +16620,16 @@ setLabel("setupTxt_" .. k, text)
 end
 function SETUP.drawAll()
 for k in ipairs(SETUP.ROWS) do SETUP.draw(k) end
+end
+function SETUP.jobView(n)
+local face = SETUP.rolled["job" .. n]
+return (SETUP.done[n] and "[X] " or "[  ] ") .. (face and SETUP.JOBS[face] or ""), SETUP.done[n] and "gold" or "dim",
+face ~= nil and turn >= 1
+end
+function SETUP.drawJob(n)
+local text, look, on = SETUP.jobView(n)
+SHAPE.paint("vpJob_" .. n, look, text)
+self.UI.setAttribute("vpJobShow_" .. n, "active", tostring(on))
 end
 function SETUP.role(n)
 if n == SETUP.attacker then return "Attacker", SETUP.ATTACKER end
@@ -16683,6 +16708,7 @@ o.setCustomObject({ mesh = url, collider = collider, type = 0, material = DEPLOY
 end)
 pcall(function() o.setLock(true) end)
 pcall(function() o.addTag(DEPLOY.TAG) end)
+pcall(function() o.addTag("recorder:ignore") end)
 DEPLOY.objs[#DEPLOY.objs + 1] = o
 end
 end
@@ -16802,6 +16828,8 @@ local name, size = BOTTLE.nameView(n)
 local word, fill = SETUP.role(n)
 local v, will = BOTTLE.value(n)
 local slots, team = BOTTLE.slots(n)
+local job, jobLook, jobOn = SETUP.jobView(n)
+local jc = S.JOB_CUT
 local L = TEAM.gangs[n] or {}
 local P = S.SPLIT
 local hintW = box[3] - box[1] - 60
@@ -16828,6 +16856,8 @@ group("vpHint_" .. n, not named,
 SHAPE.text(cx, top + S.HINT - S.HINT_GAP, hintW, S.HINT_FONT * 1.3, BOTTLE.HOW[1], S.HINT_FONT, LOOK.DIM) ..
 SHAPE.text(cx, top + S.HINT, hintW, S.HINT_FONT * 1.3, BOTTLE.HOW[2], S.HINT_FONT, LOOK.DIM) ..
 SHAPE.text(cx, top + S.HINT + S.HINT_GAP, hintW, S.HINT_FONT * 1.3, BOTTLE.HOW[3], S.HINT_FONT, LOOK.DIM)),
+group("vpJobShow_" .. n, jobOn, SHAPE.button({ box = across(S.JOB), cut = { jc, jc, jc, jc }, look = jobLook, label = job,
+size = S.JOB_FONT, fn = "onSideJob", btn = "vpJobBtn_" .. n, id = "vpJob_" .. n, txt = "vpJobTxt_" .. n })),
 rule(S.VP_RULE, LOOK.RULE_TEXT),
 SHAPE.button({ box = across(S.ROLE), cut = { c, c, c, c }, look = { fill = fill, ink = LOOK.BUTTONS.gold.ink },
 line = false, label = word:upper(), size = S.ROLE_FONT, fn = "onSwapRoles", btn = "vpRoleBtn_" .. n,
@@ -18135,6 +18165,7 @@ end
 local function drawTurn()
 self.UI.setAttribute("setupPanel", "active", tostring(turn < 1))
 self.UI.setAttribute("turnView", "active", tostring(turn >= 1))
+for n = 1, 2 do SETUP.drawJob(n) end
 local number, size = roundView()
 setLabel("turnText", number)
 SHAPE.size("turnText", size)
@@ -18166,7 +18197,13 @@ DEPLOY.remove()
 end
 printToAll(string.format("%sRound %d: %d fighter(s) readied%s.", CHAT_PREFIX, turn, n, updatedNote(up)),
 { 0.3, 1, 0.4 })
-if turn == 1 then SETUP.busStart(player and player.color or nil) end
+if turn == 1 then
+SETUP.tellAll()
+if not SETUP.rolled.objective then
+printToAll(CHAT_PREFIX .. "No objective is set. Right-click the round to step back and choose one, or Custom.", SETUP.SAY)
+end
+SETUP.busStart(player and player.color or nil)
+end
 DICE.pairEnd(true)
 __nqs_mundane_bus.emit({
 kind = "state_change", action = "ready_all", field = "ready_all",
@@ -18192,14 +18229,14 @@ if not row.results then return end
 SETUP.rolling[k] = true
 SETUP.draw(k)
 DICE.request({ kinds = { "d6" }, color = player and player.color or nil, done = function(faces, digital)
-local was = SETUP.rolled[row.key]
 SETUP.rolling[k] = nil
-SETUP.rolled[row.key] = faces[1]
+SETUP.set(row, faces[1], false, player and player.color or nil)
 SETUP.draw(k)
-DICE.announce(string.format("%s%s: %s%s", CHAT_PREFIX, row.say, row.results[faces[1]],
+DICE.announce(string.format("%s%s%s: %s%s", CHAT_PREFIX, row.say, row.job and " (" .. SETUP.side(row.job) .. ")" or "",
+row.results[faces[1]],
 digital and " (rolled digitally)" or ""), SETUP.SAY)
 if row.deploy then DEPLOY.spawn(faces[1], row.results[faces[1]]) end
-if was ~= faces[1] then SETUP.busRow(k, player and player.color or nil) end
+SETUP.tell(row.key)
 end })
 end
 function onSetupCycle(player, value, id)
@@ -18212,9 +18249,42 @@ local n, face = #row.results, SETUP.rolled[row.key]
 if dir == "Next" then face = face and face % n + 1 or 1
 elseif dir == "Prev" then face = face and (face - 2) % n + 1 or n
 else return end
-SETUP.rolled[row.key] = face
+SETUP.set(row, face, true, player and player.color or nil)
 SETUP.draw(k)
 if row.deploy then DEPLOY.spawn(face, row.results[face]) end
+local mark = SETUP.pending[row.key]
+Wait.time(function() if SETUP.pending[row.key] == mark then SETUP.tell(row.key) end end, SETUP.STILL)
+end
+function SETUP.set(row, face, picked, color)
+if row.job and face ~= SETUP.rolled[row.key] then SETUP.setDone(row.job, false, color) end
+SETUP.rolled[row.key] = face
+SETUP.picked[row.key] = picked or nil
+SETUP.pending[row.key] = { color = color }
+end
+function SETUP.tell(key)
+local mark = SETUP.pending[key]
+SETUP.pending[key] = nil
+if not mark or SETUP.said[key] == SETUP.rolled[key] then return end
+for k, row in ipairs(SETUP.ROWS) do if row.key == key then SETUP.busRow(k, mark.color) end end
+end
+function SETUP.tellAll()
+for _, row in ipairs(SETUP.ROWS) do if row.key then SETUP.tell(row.key) end end
+end
+function SETUP.setDone(n, on, color)
+local was = SETUP.done[n]
+if was == on then return end
+SETUP.done[n] = on
+SETUP.busDone(n, was, color)
+end
+function onSideJob(player, value, id)
+if TEAM.refuse(player) then return end
+local n = tonumber(tostring(id or ""):match("^vpJobBtn_(%d)$"))
+if not n or tostring(value) ~= "-1" or not SETUP.rolled["job" .. n] then return end
+SETUP.tell("job" .. n)
+SETUP.setDone(n, not SETUP.done[n], player and player.color or nil)
+SETUP.drawJob(n)
+printToAll(string.format("%s%s: Side Job %s %s", CHAT_PREFIX, SETUP.side(n), SETUP.JOBS[SETUP.rolled["job" .. n]],
+SETUP.done[n] and "achieved" or "not achieved"), SETUP.SAY)
 end
 function SETUP.nextMap(k)
 local i = 1
@@ -18255,7 +18325,12 @@ function SETUP.busRow(k, color, replay)
 local row = SETUP.ROWS[k]
 local face = row and row.results and SETUP.rolled[row.key]
 if not face then return end
-__nqs_mundane_bus.emit({ kind = "setup", field = row.key, to = row.results[face], face = face,
+SETUP.said[row.key], SETUP.pending[row.key] = face, nil
+__nqs_mundane_bus.emit({ kind = "setup", field = row.job and "side_job" or row.key, side = row.job,
+to = row.results[face], face = not SETUP.picked[row.key] and face or nil, player = color, replay = replay })
+end
+function SETUP.busDone(n, was, color, replay)
+__nqs_mundane_bus.emit({ kind = "state_change", field = "side_job_done", side = n, from = was, to = SETUP.done[n],
 player = color, replay = replay })
 end
 function SETUP.busMap(color, replay)
@@ -18286,6 +18361,7 @@ SETUP.busMap(nil, true)
 if SETUP.rolled.sides or SETUP.attacker ~= 1 then SETUP.busAttacker(nil, true) end
 for n = 1, 2 do if BOTTLE.named(n) then SETUP.busGang(n, nil, true) end end
 for n = 1, 2 do SETUP.busVp(n, nil, nil, true) end
+for n = 1, 2 do if SETUP.rolled["job" .. n] then SETUP.busDone(n, nil, nil, true) end end
 if turn >= 1 then
 SETUP.busStart(nil, true)
 __nqs_mundane_bus.emit({ kind = "state_change", action = "ready_all", field = "ready_all",
@@ -18616,6 +18692,7 @@ function onSave()
 return JSON.encode({ version = VERSION, turn = turn, vp = vp, vpNames = vpNames, bottle = BOTTLE.due, rules = RULES.custom,
 teams = { gangs = TEAM.gangs, tagged = TEAM.tagged },
 homebrew = HOMEBREW.list(), homebrewColours = HOMEBREW.colours, setup = { attacker = SETUP.attacker, rolled = SETUP.rolled, map = SETUP.map,
+picked = SETUP.picked, done = SETUP.done,
 deployTurn = DEPLOY.turn, deployTall = DEPLOY.tall } })
 end
 function onLoad(saved)
@@ -18651,10 +18728,13 @@ end
 DEPLOY.turn = tonumber(data.setup.deployTurn) or DEPLOY.turn
 DEPLOY.tall = math.max(DEPLOY.STEP, tonumber(data.setup.deployTall) or DEPLOY.tall)
 SETUP.rolled = {}
+local picked, done = data.setup.picked, data.setup.done
 for _, row in ipairs(SETUP.ROWS) do
 local face = row.key and tonumber((data.setup.rolled or {})[row.key])
 if face and (row.rollOff and (face == 1 or face == 2) or row.results and row.results[face]) then
-SETUP.rolled[row.key] = face
+SETUP.rolled[row.key], SETUP.said[row.key] = face, face
+SETUP.picked[row.key] = type(picked) == "table" and picked[row.key] == true or nil
+if row.job then SETUP.done[row.job] = type(done) == "table" and done[row.job] == true end
 end
 end
 end
