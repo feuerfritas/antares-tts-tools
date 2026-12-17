@@ -1,37 +1,27 @@
 {
   "stable": {
+    "version": "4.2.0",
+    "notes": [
+    "Performance improvements and adjustments for TTS 2.0+",
+    "Bug fixes"
+    ]
+  },
+  "history": [
+      {
+    "version": "4.1.0",
+    "notes": [
+    "Visual Chain-Activation for Pets + Owners and Group Activation",
+    "Pet-abilities added (including Leash-dependent ones)",
+    "Full implementation of Escher, Goliath and Orlock Journal rules"
+      ]
+    },
+    {
     "version": "4.0.0",
     "notes": [
       "Saves are much smaller now",
       "Faster card building when loading a table, importing a gang or changing seats",
       "Menus and weapon popups stay open a little longer after the cursor leaves",
       "Bug fixes"
-    ]
-  },
-  "history": [
-    {
-      "version": "3.2.0",
-      "notes": [
-        "Spyrer special abilities (invulerable saves)",
-        "Rerolls reworked and Reroll/Modifier to Wound added",
-        "Performance improvements / faster loading",
-        "Game-setup like Deployment Zone, Crew Table, etc. now manually selectable"
-      ]
-    },
-    {
-      "version": "3.1.1",
-      "notes": [
-        "Heavy Hand Weapon rule adjusted, supports Mounted fighters now"
-      ]
-    },
-    {
-      "version": "3.1.0",
-      "notes": [
-        "Loading and performance improvements",
-        "Spectating works correctly now",
-        "- Seat as Grey for performance",
-        "- Seat as a Color for the full experience",
-        "1v1, 1v2, 2v2 is supported now. Move another fighter to the scoreboard to initialize a team"
       ]
     },
     {

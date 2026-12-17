@@ -749,6 +749,15 @@ local PANEL = { position = "0 450 -5", rotation = "0 0 180", scale = "1 1 1" }
 local TEMPLATES_URL = ""
 local TEMPLATES_SOON = "...coming soon"
 local CHANGELOG = {
+{ version = "4.2.0", note = "Major Update", changes = {
+"Performance improvements and adjustments for TTS 2.0+",
+"Bug fixes"
+} },
+{ version = "4.1.0", note = "Major Update", changes = {
+"Visual Chain-Activation for Pets + Owners and Group Activation",
+"Pet-abilities added (including Leash-dependent ones)",
+"Full implementation of Escher, Goliath and Orlock Journal rules",
+} },
 { version = "4.0.0", note = "Huge Update", changes = {
 "Saves are much smaller now",
 "Faster card building when loading a table, importing a gang or changing seats",
@@ -1175,6 +1184,19 @@ if has[c] then return parts[1], rank, c end
 end
 return parts[1], rank, nil
 end
+local function splitOwner(role)
+local parts, owner = {}, nil
+for p in ((role or "") .. "•"):gmatch("(.-)•") do
+local name = trim(p):match("^[Oo][Ww][Nn][Ee][Rr]%s*:%s*(.-)$")
+if name then
+if trim(name) ~= "" then owner = trim(name) end
+else
+parts[#parts + 1] = trim(p)
+end
+end
+if not owner then return role, nil end
+return table.concat(parts, " • "), owner
+end
 local function meleeProfile(p)
 for t in ((p.traits or "") .. ","):gmatch("([^,]*),") do
 if trim(t):lower() == "melee" then return true end
@@ -1229,10 +1251,11 @@ weapons[#weapons + 1] = { name = cleanItemName(part.name), profiles = profiles }
 end
 end
 end
-local ftype, rank, category = splitRole(f.role)
+local role, owner = splitOwner(f.role)
+local ftype, rank, category = splitRole(role)
 return {
 name = f.name, rank = rank or "None", ftype = ftype ~= "" and ftype or "None", category = category,
-role = f.role, rating = f.rating,
+role = role, owner = owner, rating = f.rating,
 skills = f.skills or "", wargear = f.wargear or "",
 rules = f.rules,
 note = f.note,
@@ -1920,7 +1943,7 @@ end
 local SELF_UPDATE    = false
 local REPO_BASE      = "https://raw.githubusercontent.com/feuerfritas/antares-tts-tools/main"
 local TOOL_ID        = "mundane-importer"
-local TOOL_VERSION   = "4.0.0"                 -- bumped with manifest.json
+local TOOL_VERSION   = "4.2.0"                 -- bumped with manifest.json
 local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-importer"
 
 -- Fixed conventions. MIN_BYTES only has to be large enough to throw out error
