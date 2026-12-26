@@ -749,6 +749,29 @@ local PANEL = { position = "0 450 -5", rotation = "0 0 180", scale = "1 1 1" }
 local TEMPLATES_URL = ""
 local TEMPLATES_SOON = "...coming soon"
 local CHANGELOG = {
+{ version = "4.5.0", note = "Major Update", changes = {
+"Tons of new, smaller additions and corrections",
+"Support for XP tracking and objective control",
+"Bug fixes and performance improvements"
+} },
+{ version = "4.4.0", note = "Major Update", changes = {
+"New fighter picker interface",
+"Minor additions"
+} },
+{ version = "4.3.0", note = "Major Update", changes = {
+"Effects and Sounds added!",
+"Better visibility for condition icons",
+"Bug fixes"
+} },
+{ version = "4.2.0", note = "Major Update", changes = {
+"Performance improvements and adjustments for TTS 2.0+",
+"Bug fixes",
+} },
+{ version = "4.1.0", note = "Major Update", changes = {
+"Visual Chain-Activation for Pets + Owners and Group Activation",
+"Pet-abilities added (including Leash-dependent ones)",
+"Full implementation of Escher, Goliath and Orlock Journal rules",
+} },
 { version = "4.0.0", note = "Huge Update", changes = {
 "Saves are much smaller now",
 "Faster card building when loading a table, importing a gang or changing seats",
@@ -1175,6 +1198,19 @@ if has[c] then return parts[1], rank, c end
 end
 return parts[1], rank, nil
 end
+local function splitOwner(role)
+local parts, owner = {}, nil
+for p in ((role or "") .. "•"):gmatch("(.-)•") do
+local name = trim(p):match("^[Oo][Ww][Nn][Ee][Rr]%s*:%s*(.-)$")
+if name then
+if trim(name) ~= "" then owner = trim(name) end
+else
+parts[#parts + 1] = trim(p)
+end
+end
+if not owner then return role, nil end
+return table.concat(parts, " • "), owner
+end
 local function meleeProfile(p)
 for t in ((p.traits or "") .. ","):gmatch("([^,]*),") do
 if trim(t):lower() == "melee" then return true end
@@ -1229,10 +1265,11 @@ weapons[#weapons + 1] = { name = cleanItemName(part.name), profiles = profiles }
 end
 end
 end
-local ftype, rank, category = splitRole(f.role)
+local role, owner = splitOwner(f.role)
+local ftype, rank, category = splitRole(role)
 return {
 name = f.name, rank = rank or "None", ftype = ftype ~= "" and ftype or "None", category = category,
-role = f.role, rating = f.rating,
+role = role, owner = owner or f.petOf, rating = f.rating,
 skills = f.skills or "", wargear = f.wargear or "",
 rules = f.rules,
 note = f.note,
@@ -1347,12 +1384,6 @@ end, 0.1)
 end
 end, 0.1)
 end
-local function findUnused(name, used)
-local low = name:lower()
-for _, obj in ipairs(getAllObjects()) do
-if obj.getName():lower() == low and not used[obj.getGUID()] then return obj end
-end
-end
 local importCount = 0
 local function splitCard(script)
 local a = script:find("local IMPORTED = ", 1, true)
@@ -1388,12 +1419,33 @@ end
 installCard(obj, base:sub(1, a - 1) .. line .. base:sub(b + 1), state)
 return true
 end
-local function runImport(rawText, player)
+local function readRoster(rawText)
+if (rawText or ""):match("^%s*$") then
+printToAll(IMPORT_PREFIX .. "Nothing to import -- paste a roster export first.", { 1, 0.5, 0.1 })
+return nil
+end
 local ok, fighters, gang, gangType = pcall(parseExport, rawText)
 if not ok then
 printToAll(IMPORT_PREFIX .. "Parse error: " .. tostring(fighters), { 1, 0.2, 0.2 })
 return nil, "Parse error: " .. tostring(fighters)
 end
+local function plain(s) return (tostring(s or ""):lower():gsub("[^%w]", "")) end
+for _, f in ipairs(fighters) do
+local role, owner = splitOwner(f.role)
+local kind, tags = tostring(role or ""):match("^(.-)•(.*)$")
+if not owner and kind and ("," .. tags .. ","):lower():find(",%s*pet%s*,") then
+local found, n = nil, 0
+for _, o in ipairs(fighters) do
+local has = false
+for item in ((o.wargear or "") .. ","):gmatch("([^,]*),") do has = has or plain(item) == plain(kind) end
+if has and o ~= f then found, n = o.name, n + 1 end
+end
+if n == 1 then f.petOf = found end
+end
+end
+return fighters, gang, gangType
+end
+local function applyImport(fighters, gang, gangType, modelFor, missing, rename)
 importCount = importCount + 1
 local batch = string.format("%s-%d-%d", self.getGUID(), os.time(), importCount)
 local applied, notFound, used, bases = 0, {}, {}, {}
@@ -1401,9 +1453,10 @@ local busObjs, busStamps = {}, {}
 local tag = gangTag(gang)
 if tag then lastGang = tag end
 for fi, f in ipairs(fighters) do
-local obj = findUnused(f.name, used)
+local obj = modelFor(fi, f, used)
 if obj then
 used[obj.getGUID()] = true
+if rename then pcall(function() obj.setName(f.name) end) end
 local okD, oldDesc = pcall(function() return obj.getDescription() end)
 oldDesc = okD and oldDesc or ""
 local base, kept = baseFor(obj, oldDesc), select(2, MODEL.baseLine(oldDesc))
@@ -1436,7 +1489,7 @@ printToAll(IMPORT_PREFIX .. "No Mundane Controller on the table: the fighters' c
 .. "and show once it is out.", { 1, 0.7, 0.2 })
 end
 if #notFound > 0 then
-printToAll(IMPORT_PREFIX .. "No model named:", { 1, 0.7, 0.2 })
+printToAll(IMPORT_PREFIX .. missing, { 1, 0.7, 0.2 })
 for _, n in ipairs(notFound) do printToAll(IMPORT_PREFIX .. "    * " .. n, { 1, 0.85, 0.5 }) end
 end
 if #bases > 0 then
@@ -1446,6 +1499,204 @@ for _, n in ipairs(bases) do printToAll(IMPORT_PREFIX .. "    * " .. n, { 0.8, 0
 end
 __nqs_mundane_bus.refreshed(busObjs, busStamps, applied)
 return applied, notFound
+end
+local PICK = {
+open = false, rows = {}, pending = nil, pendingColor = nil,
+SYMBOLS = { leader = "♛", champion = "♚", ganger = "♞", prospect = "♟", brute = "♜" },
+GREEN = { 0.3, 1, 0.4 },
+SCAN_GLOW = 3,
+NOT_MODELS = { Dice = true, Card = true, Deck = true, Tablet = true, Bag = true, Infinite = true,
+Board = true, Surface = true, Hand = true, Scripting = true },
+LOOK = {
+idle = { WASH, INK, "#5C6264" },
+wait = { LIT, PALE, "#C4C3BD" },
+done = { "#3D6E3AE6|#4C8247E6|#2E5A2BE6|#3D6E3A66", PALE, "#D2E0CE" },
+},
+GREEN_LIT = "#3D6E3AE6|#4C8247E6|#2E5A2BE6|#3D6E3A66",
+HINT = "Click a Fighter, then pick up its model on the table (hold left-click on it).",
+RIGHT_HINT = "Right-click an entry to remove the assignment.",
+}
+function PICK.fill(fighters, gang, gangType)
+PICK.fighters, PICK.gang, PICK.gangType = fighters, gang, gangType
+PICK.rows, PICK.pending, PICK.pendingColor = {}, nil, nil
+for _, f in ipairs(fighters) do
+local ftype, rank = splitRole((splitOwner(f.role)))
+PICK.rows[#PICK.rows + 1] = { name = f.name, ftype = ftype ~= "" and ftype or nil,
+symbol = PICK.SYMBOLS[tostring(rank or ""):lower()] or "" }
+end
+end
+function PICK.count()
+local n = 0
+for _, r in ipairs(PICK.rows) do if r.obj then n = n + 1 end end
+return n
+end
+function PICK.eligible(obj)
+if not obj or obj == self then return false end
+local okD, gone = pcall(function() return obj.isDestroyed() end)
+if okD and gone then return false end
+local okT, kind = pcall(function() return obj.type end)
+if okT and PICK.NOT_MODELS[tostring(kind)] then return false end
+for _, tag in ipairs({ CONTROLLER_TAG, IMPORTER_TAG, FEEDBACK.TAG }) do
+local okH, has = pcall(function() return obj.hasTag(tag) end)
+if okH and has then return false end
+end
+return true
+end
+PICK.EM = {}
+for em, chars in pairs({ [0.24] = "'", [0.28] = " .,:;!|ijlI", [0.34] = "ft-()[]", [0.39] = "r\"",
+[0.5] = "z", [0.56] = "acekPsvxyJ0123456789", [0.61] = "bdghnopquFLTZ",
+[0.67] = "ESVXY", [0.72] = "ABCDHKNRU", [0.78] = "wGOQ", [0.83] = "M",
+[0.89] = "m", [0.94] = "W" }) do
+for c in chars:gmatch(".") do PICK.EM[c] = em end
+end
+function PICK.em(text)
+local w = 0
+for c in tostring(text or ""):gmatch("[\1-\127\194-\244][\128-\191]*") do
+w = w + (PICK.EM[c] or (c:match("^%u$") and 0.72) or 0.6)
+end
+return w
+end
+function PICK.cut(text, size, room)
+text = tostring(text or "")
+if PICK.em(text) * size <= room then return text end
+local chars = {}
+for c in text:gmatch("[\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = c end
+local dots = PICK.em("...") * size
+while #chars > 0 do
+chars[#chars] = nil
+local left = trim(table.concat(chars))
+if PICK.em(left) * size + dots <= room then return left .. "..." end
+end
+return ""
+end
+function PICK.state(n)
+local r = PICK.rows[n]
+return PICK.pending == n and "wait" or (r and r.obj) and "done" or "idle"
+end
+function PICK.look(n)
+return PICK.LOOK[PICK.state(n)]
+end
+function PICK.confirmLook()
+local n = PICK.count()
+if n == 0 then return "Confirm and Import", WASH, INK end
+return string.format("Confirm and Import %d Fighter%s", n, n == 1 and "" or "s"), PICK.GREEN_LIT, PALE
+end
+PICK.shown = {}
+function PICK.draw(n)
+if not PICK.rows[n] then return end
+local state = PICK.state(n)
+if PICK.shown[n] == state then return end
+PICK.shown[n] = state
+local look = PICK.LOOK[state]
+self.UI.setAttribute("pick_" .. n, "colors", look[1])
+self.UI.setAttribute("pickSym_" .. n, "color", look[2])
+self.UI.setAttribute("pickName_" .. n, "color", look[2])
+self.UI.setAttribute("pickType_" .. n, "color", look[3])
+end
+function PICK.drawConfirm()
+local text, tint, ink = PICK.confirmLook()
+if PICK.shown.confirm == text then return end
+PICK.shown.confirm = text
+self.UI.setAttribute("pickConfirm", "colors", tint)
+self.UI.setAttribute("pickConfirm", "textColor", ink)
+setLabel("pickConfirm", text)
+end
+function PICK.hint(text)
+text = text or PICK.HINT
+if PICK.shown.hint == text then return end
+PICK.shown.hint = text
+self.UI.setValue("pickHint", text)
+end
+function PICK.light(obj, on)
+if not obj then return end
+pcall(function() if on then obj.highlightOn(PICK.GREEN) else obj.highlightOff() end end)
+end
+function PICK.wait(n, color)
+local was = PICK.pending
+PICK.pending, PICK.pendingColor = n, n and color or nil
+if was and was ~= n then PICK.draw(was) end
+if n then
+PICK.draw(n)
+PICK.hint("Now pick up the model for " .. PICK.rows[n].name .. " (click it again to stop).")
+else
+PICK.hint()
+end
+end
+function PICK.give(n, obj)
+local r = PICK.rows[n]
+for k, other in ipairs(PICK.rows) do
+if k ~= n and other.obj == obj then other.obj = nil; PICK.draw(k) end
+end
+if r.obj and r.obj ~= obj then PICK.light(r.obj, false) end
+r.obj = obj
+PICK.light(obj, true)
+PICK.wait(nil)
+PICK.draw(n)
+PICK.drawConfirm()
+end
+function PICK.clear(n)
+local r = PICK.rows[n]
+if not r then return end
+PICK.light(r.obj, false)
+r.obj = nil
+if PICK.pending == n then PICK.wait(nil) end
+PICK.draw(n)
+PICK.drawConfirm()
+end
+function PICK.pickedUp(color, obj)
+if not (PICK.open and PICK.pending) then return end
+if PICK.pendingColor and color and color ~= PICK.pendingColor then return end
+if not PICK.eligible(obj) then return end
+PICK.give(PICK.pending, obj)
+end
+function PICK.destroyed(obj)
+if not PICK.open then return end
+for k, r in ipairs(PICK.rows) do
+if r.obj == obj then r.obj = nil; PICK.draw(k); PICK.drawConfirm() end
+end
+end
+function PICK.scan()
+if not PICK.open then return 0, 0, 0 end
+PICK.wait(nil)
+local wanted, named = {}, {}
+for _, r in ipairs(PICK.rows) do wanted[tostring(r.name):lower()] = true end
+for _, obj in ipairs(getAllObjects()) do
+local ok, name = pcall(function() return obj.getName():lower() end)
+if ok and wanted[name] and PICK.eligible(obj) then
+named[name] = named[name] or {}
+table.insert(named[name], obj)
+end
+end
+local match, found = {}, 0
+for k, r in ipairs(PICK.rows) do
+local list = named[tostring(r.name):lower()]
+if list and #list > 0 then match[k] = table.remove(list, 1); found = found + 1 end
+end
+local lost = 0
+for k, r in ipairs(PICK.rows) do
+local m = match[k]
+if m then
+if r.obj and r.obj ~= m then PICK.light(r.obj, false) end
+r.obj = m
+pcall(function() m.highlightOn(PICK.GREEN, PICK.SCAN_GLOW) end)
+elseif r.obj then
+for j, obj in pairs(match) do
+if j ~= k and obj == r.obj then r.obj = nil; lost = lost + 1; break end
+end
+end
+PICK.draw(k)
+end
+local left = #PICK.rows - PICK.count()
+PICK.drawConfirm()
+PICK.hint(found == 0 and "Scan Table: no models on the table are named like the Fighters."
+or string.format("Scan Table: %d found by name%s%s.", found,
+lost > 0 and string.format(" (%d from another Fighter)", lost) or "",
+left > 0 and string.format(", %d still without a model", left) or ""))
+return found, left, lost
+end
+function PICK.close()
+for _, r in ipairs(PICK.rows) do PICK.light(r.obj, false) end
+PICK.open, PICK.pending, PICK.pendingColor = false, nil, nil
 end
 local function framePresets()
 local out = {}
@@ -1469,14 +1720,14 @@ local SWATCH_W = 25
 local ROW_W = 92 + 28 + 86 + #SWATCH_HUES * SWATCH_W + (2 + #SWATCH_HUES) * 3
 local PANEL_W = ROW_W + 2 * 9 + 2 * 3
 local SECTION_H = 426
-local IMPORT_H = 162
-local PANEL_H = 664
+local IMPORT_H = 204
+local PANEL_H = IMPORT_H + SECTION_H + 40 + 2 * 6 + 2 * 9 + 2 * 3
 local EDIT_H = SECTION_H + 2 * 9 + 2 * 3
 local function looksXml()
 local rows = {}
 local function add(s) rows[#rows + 1] = s end
-add(string.format('<VerticalLayout id="appearanceSection" preferredHeight="%d" spacing="6" childForceExpandHeight="false">',
-SECTION_H))
+add(string.format('<VerticalLayout id="appearanceSection"%s preferredHeight="%d" spacing="6" childForceExpandHeight="false">',
+PICK.open and ' active="false"' or "", SECTION_H))
 add('<Text preferredHeight="28" fontSize="20" fontStyle="Bold">UI Appearance</Text>')
 for _, c in ipairs(MODEL.LOOKS_COLORS) do
 local sw = {}
@@ -1523,7 +1774,6 @@ add(string.format(
 add('</VerticalLayout>')
 return table.concat(rows)
 end
-local HISTORY_BTN_W = 150
 local function historyXml()
 local lines = {}
 for _, v in ipairs(CHANGELOG) do
@@ -1543,28 +1793,107 @@ return string.format([[
     </Panel>]], PANEL_W - 6, PANEL_H - 6, PAPER, PAPER, PANEL_H - 6 - 26 - 30 - 34 - 16, PAPER,
 xmlEsc(table.concat(lines, "\n")), PAPER)
 end
+local PICK_ROW_H, PICK_GAP = 56, 6
+local PICK_ROW_MIN = 44
+local PICK_BAR = 12
+local PICK_SIDE_W = 120
+local PICK_H = IMPORT_H + SECTION_H + 6
+local function fitFont(len, w, max)
+return math.max(9, math.min(max, math.floor(w / (math.max(len, 1) * 0.6))))
+end
+function PICK.xml()
+PICK.built, PICK.builtFor = PICK.open, PICK.open and PICK.roster or nil
+if not PICK.open then return "" end
+PICK.shown = { confirm = (PICK.confirmLook()), hint = PICK.HINT }
+local inner = ROW_W
+local listH = PICK_H - 28 - 18 - 16 - 3 - 3 - 36 - 6 * 6
+local n = #PICK.rows
+local rows = math.max(1, math.ceil(n / 2))
+local rowH = math.min(PICK_ROW_H, math.max(PICK_ROW_MIN, math.floor((listH - (rows - 1) * PICK_GAP) / rows)))
+local contentH = rows * rowH + (rows - 1) * PICK_GAP
+local scroll = contentH > listH
+local entriesW = scroll and inner - PICK_BAR - 4 or inner
+local colW = (entriesW - PICK_GAP) / 2
+local top = scroll and contentH or listH
+local symW = math.floor(rowH * 0.8)
+local textW = colW - symW - 12
+local nameMax = math.max(10, math.min(19, math.floor(rowH * 0.36)))
+local subMax = math.max(9, math.min(14, math.floor(rowH * 0.27)))
+local out = {}
+for k, r in ipairs(PICK.rows) do
+local col, row = k <= rows and 0 or 1, (k - 1) % rows
+local x = (col == 0 and -1 or 1) * (colW + PICK_GAP) / 2 - (inner - entriesW) / 2
+local y = top / 2 - rowH / 2 - row * (rowH + PICK_GAP)
+local textX = -colW / 2 + symW + 8 + textW / 2
+local look = PICK.look(k)
+PICK.shown[k] = PICK.state(k)
+local sub = PICK.cut(r.ftype or "", subMax, textW)
+out[#out + 1] = string.format([[
+          <Panel offsetXY="%g %g" width="%g" height="%d" color="#00000000">
+            <Button id="pick_%d" width="%g" height="%d" colors="%s" onMouseUp="onPickEntry"></Button>
+            <Text id="pickSym_%d" offsetXY="%g 0" width="%d" height="%d" fontSize="%d" color="%s" raycastTarget="false">%s</Text>
+            <Text id="pickName_%d" offsetXY="%g %g" width="%g" height="%g" fontSize="%d" fontStyle="Bold" color="%s"
+                  alignment="MiddleLeft" raycastTarget="false">%s</Text>
+            <Text id="pickType_%d" offsetXY="%g %g" width="%g" height="%g" fontSize="%d" fontStyle="Bold" color="%s"
+                  alignment="MiddleLeft" raycastTarget="false">%s</Text>
+          </Panel>]],
+x, y, colW, rowH,
+k, colW, rowH, look[1],
+k, -colW / 2 + 6 + symW / 2, symW, rowH, math.floor(rowH * 0.62), look[2], r.symbol,
+k, textX, rowH * 0.2, textW, rowH * 0.5, fitFont((utf8 and utf8.len(r.name)) or #r.name, textW, nameMax),
+look[2], xmlEsc(r.name),
+k, textX, -rowH * 0.24, textW, rowH * 0.45, subMax, look[3], xmlEsc(sub))
+end
+local title = "Select Fighters" .. (PICK.gang and PICK.gang ~= "" and ("  ·  " .. PICK.gang) or "")
+local text, tint, ink = PICK.confirmLook()
+local list = table.concat(out)
+if scroll then
+list = string.format([[
+          <VerticalScrollView width="%g" height="%d" color="#00000000" scrollSensitivity="%d"
+                              scrollbarBackgroundColor="#2931331A" scrollbarColors="#293133AA|#293133DD|#293133|#29313366">
+            <Panel rectAlignment="UpperCenter" width="%g" height="%d" color="#00000000">%s
+            </Panel>
+          </VerticalScrollView>]], inner, listH, rowH, inner, contentH, list)
+end
+return string.format([[
+      <VerticalLayout id="pickSection" preferredHeight="%d" spacing="6" childForceExpandHeight="false">
+        <Text preferredHeight="28" fontSize="%d" fontStyle="Bold">%s</Text>
+        <Text id="pickHint" preferredHeight="18" fontSize="14" fontStyle="Bold" verticalOverflow="Overflow">%s</Text>
+        <Text preferredHeight="16" fontSize="13" fontStyle="Bold" color="#5C6264">%s</Text>
+        <Image preferredHeight="3" color="#29313399" />
+        <Panel id="pickList" preferredHeight="%d" color="#00000000">%s
+        </Panel>
+        <Image preferredHeight="3" color="#29313399" />
+        <HorizontalLayout preferredHeight="36" spacing="6" childForceExpandWidth="false">
+          <Button preferredWidth="%d" fontSize="17" onClick="onPickBack">Back</Button>
+          <Button id="pickConfirm" preferredWidth="%d" fontSize="16" colors="%s" textColor="%s"
+                  onClick="onPickConfirm">%s</Button>
+          <Button id="pickScan" preferredWidth="%d" fontSize="17" onClick="onPickScan">Scan Table</Button>
+        </HorizontalLayout>
+      </VerticalLayout>]], PICK_H, fitFont(#title, inner, 20), xmlEsc(title), xmlEsc(PICK.HINT),
+xmlEsc(PICK.RIGHT_HINT), listH, list, PICK_SIDE_W, inner - 2 * PICK_SIDE_W - 12, tint, ink, text, PICK_SIDE_W)
+end
 local function panelXml()
 local body = string.format([[
-      <VerticalLayout id="importSection" preferredHeight="%d" spacing="6" childForceExpandHeight="false">
-      <Text preferredHeight="18" fontSize="14" fontStyle="Bold" verticalOverflow="Overflow">Paste a MundaManager roster export and press Import.</Text>
-      <Text preferredHeight="18" fontSize="14" fontStyle="Bold" verticalOverflow="Overflow">Fighter info goes onto the models with the same name as the Fighter.</Text>
+      <VerticalLayout id="importSection"%s preferredHeight="%d" spacing="6" childForceExpandHeight="false">
+      <Text preferredHeight="18" fontSize="14" fontStyle="Bold" verticalOverflow="Overflow">Paste a MundaManager roster export, then Select Fighters to pick their models.</Text>
+      <Text preferredHeight="18" fontSize="14" fontStyle="Bold" verticalOverflow="Overflow">In the list, Scan Table picks the models already named like the Fighters.</Text>
       <Text preferredHeight="18" fontSize="14" fontStyle="Bold" verticalOverflow="Overflow">You can edit the UI of the Fighters by putting them on the pedestal.</Text>
       <Panel id="rosterBox" preferredHeight="47" color="#00000000">
         <InputField id="rosterInput" width="%d" height="47" lineType="MultiLineNewline" fontSize="13"
                     textAlignment="MiddleLeft" text="%s" onValueChanged="onRosterInputChanged"
                     onEndEdit="onRosterInputDone" />
       </Panel>
+      <Button id="pickBtn" preferredHeight="36" fontSize="19" colors="%s" textColor="%s" onClick="onPickOpen">Select Fighters</Button>
       <HorizontalLayout preferredHeight="28" spacing="6" childForceExpandWidth="false">
-        <Button id="importBtn" preferredWidth="%d" fontSize="17" colors="%s" textColor="%s" onClick="confirmImport">Import</Button>
-        %s<Button id="historyBtn" preferredWidth="%d" fontSize="15" onClick="onHistory">Update History</Button>
+        %s<Button id="historyBtn" preferredWidth="%g" fontSize="15" onClick="onHistory">Update History</Button>
       </HorizontalLayout>
       <Image preferredHeight="3" color="#29313399" />
       </VerticalLayout>
-      %s]], IMPORT_H, ROW_W, xmlEsc(ROSTER_HINT),
-ROW_W - HISTORY_BTN_W - 6 - (THIN_SCRIPT and HISTORY_BTN_W + 6 or 0), LIT, PALE,
-THIN_SCRIPT and string.format('<Button id="convertBtn" preferredWidth="%d" fontSize="15" '
-.. 'onClick="onConvertCards">Convert Cards</Button>\n        ', HISTORY_BTN_W) or "",
-HISTORY_BTN_W, looksXml())
+      %s%s]], PICK.open and ' active="false"' or "", IMPORT_H, ROW_W, xmlEsc(ROSTER_HINT), LIT, PALE,
+THIN_SCRIPT and string.format('<Button id="convertBtn" preferredWidth="%g" fontSize="15" '
+.. 'onClick="onConvertCards">Update Cards</Button>\n        ', (ROW_W - 6) / 2) or "",
+THIN_SCRIPT and (ROW_W - 6) / 2 or ROW_W, looksXml(), PICK.xml())
 return panelShell({ id = "importPanel", position = PANEL.position, rotation = PANEL.rotation, scale = PANEL.scale,
 width = PANEL_W, height = PANEL_H, title = IMPORTER_NAME .. " (N26)", version = VERSION,
 body = body, over = historyXml() })
@@ -1627,9 +1956,11 @@ return f((pos[1] or 0) + x) .. " " .. f((pos[2] or 0) + y) .. " " .. f((pos[3] o
 end
 local function showSections()
 local function show(id, on) self.UI.setAttribute(id, "active", on and "true" or "false") end
-local editing = target ~= nil
+local editing = target ~= nil and not PICK.open
 show("headerPanel", not editing)
-show("importSection", not editing)
+show("importSection", not editing and not PICK.open)
+show("appearanceSection", not PICK.open)
+if PICK.built then show("pickSection", PICK.open) end
 local h = editing and EDIT_H or PANEL_H
 self.UI.setAttribute("importPanel", "height", tostring(h * PANEL_DETAIL))
 self.UI.setAttribute("importPanel", "position", panelPosition(h))
@@ -1702,8 +2033,8 @@ local token = spotToken
 Wait.time(function() if token == spotToken then checkSpot() end end, 0.5)
 end
 function onObjectDrop() spotSoon() end
-function onObjectPickUp() spotSoon() end
-function onObjectDestroy() spotSoon() end
+function onObjectPickUp(color, obj) PICK.pickedUp(color, obj); spotSoon() end
+function onObjectDestroy(obj) PICK.destroyed(obj); spotSoon() end
 function onRosterInputChanged(player, value, id)
 rosterText = value or ""
 if rosterText == ROSTER_HINT then rosterText = "" end
@@ -1718,23 +2049,87 @@ end
 function onFeedback(player, value, id)
 FEEDBACK.open(PANEL, PANEL_H)
 end
-function confirmImport(player, value, id)
-if (rosterText or ""):match("^%s*$") then
-printToAll(IMPORT_PREFIX .. "Nothing to import -- paste a roster export first.", { 1, 0.5, 0.1 })
+local historyOpen = false
+function onPickOpen(player, value, id)
+local fighters, gang, gangType = readRoster(rosterText)
+if not fighters then return end
+if #fighters == 0 then
+printToAll(IMPORT_PREFIX .. "No fighters found in the roster -- copy the whole table from MundaManager.",
+{ 1, 0.5, 0.1 })
 return
 end
-runImport(rosterText, player)
+PICK.fill(fighters, gang, gangType)
+PICK.roster = rosterText
+if historyOpen then onHistory() end
+PICK.open = true
+if PICK.built and PICK.builtFor == rosterText then
+for k in ipairs(PICK.rows) do PICK.draw(k) end
+PICK.drawConfirm()
+PICK.hint()
+showSections()
+return
+end
+self.UI.setXml(detailed(panelXml(), "importPanel"), panelAssets())
+Wait.frames(function()
+if (rosterText or "") ~= "" then self.UI.setAttribute("rosterInput", "text", rosterText) end
+drawEditor()
+showSections()
+end, 2)
+end
+function onPickEntry(player, value, id)
+local n = tonumber(tostring(id or ""):match("pick_(%d+)$"))
+if not (PICK.open and n and PICK.rows[n]) then return end
+if value == "-2" then return PICK.clear(n) end
+if value ~= "-1" and value ~= nil then return end
+if PICK.pending == n then return PICK.wait(nil) end
+local color = nil
+pcall(function() color = player.color end)
+PICK.wait(n, color)
+pcall(function()
+player.broadcast("Pick up the model for " .. PICK.rows[n].name .. " (hold left-click on it).", { 0.9, 0.8, 0.4 })
+end)
+end
+function onPickScan(player, value, id)
+PICK.scan()
+end
+function onPickBack(player, value, id)
+PICK.close()
+showSections()
+end
+function onPickConfirm(player, value, id)
+if not PICK.open then return end
+if PICK.count() == 0 then
+printToAll(IMPORT_PREFIX .. "No models picked yet -- click a Fighter, then pick up its model.", { 1, 0.5, 0.1 })
+return
+end
+local rows, fighters, gang, gangType = PICK.rows, PICK.fighters, PICK.gang, PICK.gangType
+PICK.close()
+showSections()
+applyImport(fighters, gang, gangType, function(fi)
+local obj = rows[fi] and rows[fi].obj
+local okD, gone = pcall(function() return obj.isDestroyed() end)
+if obj and okD and gone then return nil end
+return obj
+end, "No model picked for:", true)
+end
+local function findUnused(name, used)
+local low = name:lower()
+for _, obj in ipairs(getAllObjects()) do
+if obj.getName():lower() == low and not used[obj.getGUID()] then return obj end
+end
 end
 function importRoster(args)
 local text = type(args) == "table" and (args.text or args[1]) or args
 if type(text) ~= "string" or text:match("^%s*$") then
 return { ok = false, error = "importRoster: expected a non-empty roster text" }
 end
-local applied, extra = runImport(text, nil)
-if applied == nil then return { ok = false, error = tostring(extra) } end
-return { ok = true, applied = applied, notFound = extra }
+local fighters, gang, gangType = readRoster(text)
+if not fighters then return { ok = false, error = tostring(gang or "importRoster: nothing to import") } end
+local applied, notFound = applyImport(fighters, gang, gangType, function(_, f, used)
+return findUnused(f.name, used)
+end, "No model named:", false)
+return { ok = true, applied = applied, notFound = notFound }
 end
-local historyOpen = false
 function onHistory(player, value, id)
 historyOpen = not historyOpen
 self.UI.setAttribute("historyPopup", "active", historyOpen and "true" or "false")
@@ -1791,11 +2186,27 @@ function onResetAll(player, value, id)
 wholeGang(nil, "Appearance reset to the default", { 1, 0.7, 0.2 })
 end
 local CURRENT = {}
-local function bringUpToDate()
+local function notCard(obj, script)
+if obj == self then return true end
+for _, tag in ipairs({ IMPORTER_TAG, CONTROLLER_TAG }) do
+local ok, has = pcall(function() return obj.hasTag(tag) end)
+if ok and has then return true end
+end
+for _, mark in ipairs({ "CARD_SCRIPT", "THIN_SCRIPT", "function MUNDA_CARD" }) do
+if script:find(mark, 1, true) then return true end
+end
+return false
+end
+local function holdsFighter(script)
+local _, line = splitCard(script)
+return line ~= nil and not line:find("^local IMPORTED = nil%s*%-%-@@MUNDA_IMPORT@@")
+end
+local function bringUpToDate(everything)
 local out = {}
 local busObjs, busStamps = {}, {}
 for _, obj in ipairs(getAllObjects()) do
-if IMPORT_TAG ~= "" and obj.hasTag(IMPORT_TAG) then
+local tagged = IMPORT_TAG ~= "" and obj.hasTag(IMPORT_TAG)
+if tagged or everything then
 local guid = obj.getGUID()
 local seen, same = CURRENT[guid], false
 if seen then
@@ -1806,7 +2217,8 @@ if not same then
 CURRENT[guid] = nil
 local ok, script = pcall(function() return obj.getLuaScript() end)
 script = ok and tostring(script or "") or ""
-if script:find("@@MUNDA_IMPORT@@", 1, true) then
+if script:find("@@MUNDA_IMPORT@@", 1, true) and not notCard(obj, script)
+and (tagged or holdsFighter(script)) then
 if not cardIsCurrent(script) then
 local busStamp = __nqs_mundane_bus.stampOf(obj)
 if upgradeCard(obj, script) then
@@ -1832,7 +2244,7 @@ printToAll(IMPORT_PREFIX .. "No Mundane Controller on the table: put it out firs
 { 1, 0.5, 0.1 })
 return
 end
-local n = #bringUpToDate()
+local n = #bringUpToDate(true)
 printToAll(IMPORT_PREFIX .. (n > 0
 and string.format("%d fighter card(s) converted: they reload now and run in the Mundane Controller.", n)
 or "No old fighter cards on the table: every fighter already runs in the Mundane Controller."),
@@ -1920,7 +2332,7 @@ end
 local SELF_UPDATE    = false
 local REPO_BASE      = "https://raw.githubusercontent.com/feuerfritas/antares-tts-tools/main"
 local TOOL_ID        = "mundane-importer"
-local TOOL_VERSION   = "4.0.0"                 -- bumped with manifest.json
+local TOOL_VERSION   = "4.5.0"                 -- bumped with manifest.json
 local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-importer"
 
 -- Fixed conventions. MIN_BYTES only has to be large enough to throw out error
