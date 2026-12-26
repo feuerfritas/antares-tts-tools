@@ -2112,14 +2112,23 @@ if obj and okD and gone then return nil end
 return obj
 end, "No model picked for:", true)
 end
+local function findUnused(name, used)
+local low = name:lower()
+for _, obj in ipairs(getAllObjects()) do
+if obj.getName():lower() == low and not used[obj.getGUID()] then return obj end
+end
+end
 function importRoster(args)
 local text = type(args) == "table" and (args.text or args[1]) or args
 if type(text) ~= "string" or text:match("^%s*$") then
 return { ok = false, error = "importRoster: expected a non-empty roster text" }
 end
-local applied, extra = runImport(text, nil)
-if applied == nil then return { ok = false, error = tostring(extra) } end
-return { ok = true, applied = applied, notFound = extra }
+local fighters, gang, gangType = readRoster(text)
+if not fighters then return { ok = false, error = tostring(gang or "importRoster: nothing to import") } end
+local applied, notFound = applyImport(fighters, gang, gangType, function(_, f, used)
+return findUnused(f.name, used)
+end, "No model named:", false)
+return { ok = true, applied = applied, notFound = notFound }
 end
 function onHistory(player, value, id)
 historyOpen = not historyOpen
