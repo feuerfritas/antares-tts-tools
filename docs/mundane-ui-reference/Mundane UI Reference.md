@@ -4,8 +4,9 @@ This page lists every action, skill, piece of wargear, ability, weapon trait, we
 
 **Disclaimer**
 - Supported: the Core Rules, Gangs of the Underhive and Gangs of the Outlands.
-- Not supported: anything from the journals other than the gang rules, unless it is also in MundaManager. Resolve journal stimms and special wargear by hand, unless an existing card feature already covers them. Support may be added later.
+- Journals: House Escher's (Chem-Alchemy), House Goliath's (Gene-Smithing) and House Orlock's journals are supported; see **Journals** at the end. Other journals: only the gang rules, unless MundaManager also lists the item. Resolve their stimms and special wargear by hand, unless an existing card feature already covers them.
 - Not supported yet: Dramatis Personae and Hangers-on. Support is planned for later.
+- Every D3 is rolled as a D6 and halved, rounded up (1-2 = 1, 3-4 = 2, 5-6 = 3). The card shows the D6 as it fell, with "(D6 halved)" in the title and the halved number at the right end. A "natural 1" is a 1 on the D6 itself; a 2 halves to 1 but is not a natural 1.
 
 ## Legend
 
@@ -31,7 +32,7 @@ General rules:
 - **Wargear** and **abilities** always work, even at 0 wounds.
 - **Wyrd powers** work at 0 wounds, but not while Seriously Injured or Out of Action.
 - **Stat colours**: green when better, orange when worse, purple when changed by a Wyrd power. Hover a stat to see what changed it.
-- **Items in use** (Stimm-Slug, Jump Booster, Combat Chems): the name turns green in the wargear list. Left-click the name to switch the item off or on.
+- **Items in use** (Stimm-Slug, Jump Booster, Combat Chems, Escher stimms, Medi Skull, Stimm Implant, Stand Firm, Wild Snake, Glys Injector, Wheel Scythes, Legendary Names): the name turns green in the wargear list. Left-click the name to switch the item off or on (a stimm only on; right-click it to end its dose).
 - **Save dice**: pale blue when saved by the invulnerable save, green when saved by the armour save, red for a natural 1 or 2 (always a fail), orange for any other fail.
 - **Save modifiers**: "+1 Sv" means one better (4+ becomes 3+).
 - **Friends**: fighters of the same gang, or of a team-mate's gang. To form a team, two players each place a model of their gang in front of the same side panel of the Mundane Controller (Team Alpha on the left, Team Omega on the right). Gang rules (House Delaque, Outcasts) count only the fighter's own gang.
@@ -46,7 +47,7 @@ Abilities belong to particular fighters, mostly pets and special gangers. They c
 | --- | --- | --- |
 | Ambush Predator | ✅ Card + 🎲 Table | Adds the Fade (D) action to the Special tab, usable while Active. **On the table:** redeploying the model, as with Infiltrate. |
 | Ashwing Lure | ✅ Card + 🎲 Table | Adds the Deploy Lure (S) action to the Special tab, usable while Active. **On the table:** the lure's effect. |
-| Combat Chems Stash | ✅ Card | +D3 A until the end of the round; on a 1, A becomes 1 instead. Asks "Use Combat Chems?" when the fighter activates. Left-click its name in the wargear list to switch the chems off, or on again with a new roll. |
+| Combat Chems Stash | ✅ Card | +D3 A until the end of the round; on a natural 1 (the D6 shows 1), A becomes 1 instead. Asks "Use Combat Chems?" when the fighter activates. Left-click its name in the wargear list to switch the chems off, or on again with a new roll. |
 | Erratic Movement | ✅ Card | Sets M to 3" + D3" each time the fighter activates, until its next activation. |
 | Fear Inducing | ✅ Card | Same as the Fearsome skill. |
 | Frenzied | ✅ Card | +1 A (Frenzy condition). |
@@ -56,6 +57,31 @@ Abilities belong to particular fighters, mostly pets and special gangers. They c
 | Regenerate | ✅ Card | Adds the Regenerate (S) action to the Special tab, usable while Active: on a D6 roll of 4+, the fighter regains 1 wound. |
 | Rule Of Iron | ✅ Card | Re-rolls the gang's failed Bottle Check on the Mundane Controller while the fighter is on the table (not Out of Action). The second roll stands. |
 | Small Target | ✅ Card | -1 to hit for ranged attacks against the fighter. |
+| Bodyguard | ✅ Card | A friendly Leader or Champion within 2" of the fighter hit by a ranged attack (Template and Blast too): the attack pauses and the fighter's card asks "Transfer to Bodyguard?". Yes: that hit (with its Rapid Fire hits) is resolved against the fighter instead. Two bodyguards: the nearest is asked first. Also a skill in the House Orlock journal. |
+
+---
+
+## Pets
+
+A pet's role line names its owner (`Cyber-Mastiff • Beast, Pet • Owner: Captain`): the fighter of that name in the same gang. The importer keeps the owner out of the pet's rank and type. The pet's **Leash Range** comes from its **Rules:** line (`Leash Range (3")`). "Within Leash Range" is measured base to base between the pet and its owner, as the cards stand on the table. A pet's rules below that help its owner work only while the pet is within its Leash Range of the owner, unless the entry says otherwise. They are listed in the pet's wargear list.
+
+| Rule | Status | What the card does |
+| --- | --- | --- |
+| **The pet and its owner** | | |
+| Activating together | ✅ Card | When a pet or its owner activates, the rest of the group (the owner and all its pets) that is still Ready gets a yellow Ready marker on S instead of green: "Rex and Rat are Ready to activate next, with Captain". Either may activate first. The yellow clears when that fighter activates, loses its Ready marker, goes Out of Action, or at the next round. Models Out of Action or not on the table are left out. |
+| Group Activation | ✅ Card | Fighters a Group Activation takes along also get the yellow Ready marker until they activate. |
+| Leash Range | ✅ Card | A pet that activates more than its Leash Range from its owner panics: "Panicked: Dash" shows over the stats for a moment and is said in chat. The action depends on the status it activated in: Dash when Active, Move when Suppressed, Crawl when Seriously Injured, Retreat when Engaged. No check while the owner is Out of Action or not on the table, nor for a pet without a Leash Range. **By hand:** taking that action. |
+| **The pets' rules** | | |
+| Sensor Array | ✅ Card | The owner's Intelligence checks are rolled with 3D6 and the best two kept: the highest die is dropped ("Sensor Array (Rex): 3D6, 6 dropped"). |
+| Loyal Protector | ✅ Card | An enemy taking Coup de Grace with the owner selected is asked "Ignore Loyal Protector?" on its own card first. No: nothing happens and nothing is spent. Yes: the action goes ahead as normal. |
+| Tenacious | ✅ Card | Taken Out of Action while it still has its Ready marker, the pet stays on the table instead ("Tenacious" over the stats) but still counts as Out of Action for its gang's Bottle Check. Without a Ready marker, it goes Out of Action as normal. |
+| Omen Of Fortune | ✅ Card | The owner has a 4+ invulnerable save, if that is better ("Omen Of Fortune (Rex)"). |
+| Psychic Manifestation | ✅ Card | While the pet is on the table (no Leash Range needed), the owner re-rolls a failed Willpower check to manifest a Wyrd power, once per round. |
+| Charmed Companion | ✅ Card | The owner re-rolls one failed save die per round, armour or invulnerable ("Charmed Companion (Rex): 2 re-rolled"). |
+| Target Paint | 🎲 Table | Nothing on the card. |
+| Spare Mount | 🎲 Table | Nothing on the card. |
+| Ashwing Lure | ✅ Card + 🎲 Table | See **Abilities**. |
+| Beast Trainer | ✅ Card | An Orlock skill of the owner: see **House Orlock**. |
 
 ---
 
@@ -82,7 +108,7 @@ Actions are in the actions panel (hover **A**). The Generic tab shows the action
 | Crawl | D | ✅ Card | Shows the move distance (S) in inches. |
 | Desperate Escape | D | ✅ Card | Rolls the die and applies the result: Out Cold or Out of Action. |
 | Tend Wounds | D | ✅ Card | Adds its die to the fighter's own Recovery Test. |
-| Recovery Test | – | ✅ Card | Opens the Recovery Test panel, with extra dice from helpers, a Medicae Kit and Tend Wounds. |
+| Recovery Test | – | ✅ Card | Opens the Recovery Test panel, with extra dice from helpers, a Medicae Kit and Tend Wounds. An enemy within 1" (not Seriously Injured) takes the fighter Out of Action instead. |
 | Maintain Control | S or F | ✅ Card | Keeps a Continuous Wyrd power in effect. On the Special tab. |
 | Concentrate | S | ✅ Card | A bonus to the Wyrd's Willpower checks to manifest powers until the activation ends. On the Special tab. |
 
@@ -105,7 +131,7 @@ Actions are in the actions panel (hover **A**). The Generic tab shows the action
 | Sprint | ✅ Card | Adds the Sprint (D) action to the Special tab, usable while Active: shows the move distance (M + 2× I) in inches. |
 | **Brawn** | | |
 | Bull Charge | ✅ Card | +1 S and Knockback (6+) on melee weapons when charging. |
-| Bulging Biceps | ⚠️ Partly | Allows a second, non-Heavy weapon alongside a Heavy melee primary. **By hand:** the Braced Shot move (up to I" before or after). |
+| Bulging Biceps | ⚠️ Partly | Allows a second, non-Heavy weapon alongside a Heavy melee primary. Braced Shot from A's panel shows the move it allows over the stats, "Braced Shot (D) - Initiative" and the inches (a Controller homebrew rule picks Initiative, Strength or the better of the two). **By hand:** making the move (before or after the shot). |
 | **Combat** | | |
 | Berserker | ✅ Card | +1 A (Frenzy condition). |
 | Combat Master | ✅ Card | Always gives Assist and always Interferes. Never suffers Interference. |
@@ -197,7 +223,7 @@ Outcast mutations are listed in the roster as wargear, so they appear in the war
 | Jump Booster | Orlock | ✅ Card | +3 M and Flying for the activation; on the charge, +1 to hit and +1 S with every weapon; grenades and Template weapons become Unstable. Asks "Activate Jump Booster?" when the fighter activates. Left-click its name in the wargear list to switch it off or on. |
 | Augurspex | Van Saar | 🎲 Table | Its set-up distance is resolved on the table. |
 | Refraction Cloak | Van Saar | ✅ Card | -1 to hit for shots at the fighter if it moved, -2 if it did not. The shooter's card asks "Did the target move?". |
-| Servo-Medicae | Van Saar | ✅ Card | Adds the Auto-Medicate (F) action to the Special tab, usable while Active or Suppressed: on a passed Int check, the selected fighter (itself or a friend) regains 1 wound. |
+| Servo-Medicae | Van Saar, Escher | ✅ Card | Adds the Auto-Medicate (F) action to the Special tab, usable while Active: on a passed Int check, the selected fighter (itself or a friend, Active or Suppressed) regains 1 wound. Also read as "Servo-Medicate". |
 | Vox Array | Van Saar | ✅ Card | Group Activation is a free action (F), at 0 wounds too. |
 | Magnacles | Palanite Enforcers | ✅ Card | Adds the Restrain (D) action to the Special tab, usable while Engaged: the selected enemy takes an Agility test; on a fail, it is Webbed. |
 | Orrus Hunting Rig | Spyrers | ✅ Card | Invulnerable save by the fighter's Tier: 6+ at Tier 0, 5+ at Tier 1, 4+ at Tier 2 and up. |
@@ -226,17 +252,17 @@ Outcast mutations are listed in the roster as wargear, so they appear in the war
 | Blaze (X+) | ✅ Card | One extra hit on a Wound roll of X+. |
 | Breaching (X+) | ✅ Card | No armour save against a wound from a Wound roll of X+. |
 | Combi | ✅ Card | Fires one profile, or both at the same target at -1 to hit each. |
-| Concussive (X+) | ✅ Card | Concussion (-1 I) until the end of the target's next activation, on a Wound roll of X+. |
+| Concussive (X+) | ✅ Card | Concussion (-1 I) until the end of the target's next activation, on a Wound roll of X+. With the Controller's "Single Knockback/Concussive" homebrew rule: one stack at most; more renew it. |
 | Cursed | ✅ Card | Insanity for a fighter hit that fails a Willpower check. A natural 1 to hit curses the wielder. |
 | Damage (X) | ✅ Card | Each unsaved wound removes X wounds. |
 | DriveBy (homebrew) | ✅ Card | Keeps a Heavy melee weapon usable for a Mounted fighter, as Lance does. Given by the Heavy Hand Weapon homebrew rule. |
-| Drag | ⚠️ Partly | Drags the target 1–3" (a Firepower dice) towards the attacker if a D6, rolled on the target's card after the attack, equals or beats its S. **By hand:** Drag from Blast or Template hits. |
+| Drag | ⚠️ Partly | Drags the target D3" towards the attacker if a D6, rolled on the target's card after the attack, equals or beats its S. **By hand:** Drag from Blast or Template hits. |
 | Flash | ✅ Card | Replaces the Wound roll with an Initiative check; on a fail, the target is Blind and loses its Ready marker. |
 | Gas | ✅ Card | No armour save (a Respirator gives a 5+ invulnerable save). |
 | Graviton Pulse | ✅ Card | Replaces the Wound roll with a Strength check; on a fail, the target is wounded with no armour save. **On the table:** the marker's terrain effect. |
 | Heavy | ✅ Card | Braced Shot only, no Aimed Shot. No second weapon in melee (unless Bulging Biceps). A Mounted fighter cannot use a Heavy melee weapon unless it has Lance or DriveBy. |
-| Independent | ❌ Not yet | **By hand:** firing at its own target alongside the bearer. |
-| Knockback (X+) | ✅ Card | Pushes the target 1" on a Hit roll of X+. With Blast, rolls a D6 for each fighter caught. |
+| Independent | ✅ Card | Can be fired at any time in the fighter's activation, even after its Shoot action or a Dash, and costs no action ("SHOOT (Independent)"). Its hit rolls are always at BS 4+, and nothing modifies them: its Hit shows "-" (a middle click still sets its re-rolls), no Aimed Shot, and its popup shows BS 4+ over the stats. Engaged, it can't be fired, as any ranged weapon without Light. |
+| Knockback (X+) | ✅ Card | Pushes the target 1" on a Hit roll of X+. With Blast, rolls a D6 for each fighter caught. With the Controller's "Single Knockback/Concussive" homebrew rule: a fighter is knocked back once in an attacker's activation. |
 | Lance | ✅ Card | +1 S on the charge for a Mounted fighter. Keeps a Heavy melee weapon usable while Mounted. |
 | Lance-Bomb | ✅ Card | Spent after its first hit (SPENT); click it to prime it again. |
 | Light | ✅ Card | Usable while Engaged as part of a Fight, as the primary or secondary weapon. A Light ranged weapon then makes one attack only (x1), regardless of traits or skills: no Rapid Fire, no Additional Attacks. Declared secondary automatically when there is no second melee weapon. Cannot be used in melee while out of ammo, jammed or spent, until reloaded. |
@@ -335,4 +361,139 @@ An accessory carried by one of the fighter's weapons is named in that weapon's p
 | Hangers-on | ✅ Card | No gang rules apply to them. |
 | Spyrers | ✅ Card | Two activations per round. |
 | Caryatid Prime | ✅ Card | Two activations per round, as for Spyrers. |
-| Mounted | ✅ Card | M is never changed by wargear or Wyrd powers. Heavy melee weapons cannot be used or declared unless they have Lance or DriveBy. |
+| Mounted | ✅ Card | M is never changed by wargear or Wyrd powers (except the Glys Injector). Heavy melee weapons cannot be used or declared unless they have Lance or DriveBy. |
+
+---
+
+## Journals
+
+### House Escher: Chem-Alchemy
+
+Any fighter may have these skills and wargear; they are listed here because they come from the Escher journal.
+
+**Stimms** are wargear, each usable once per battle. Each one adds an action named "Stimm: <name>" (Administer Dose, cost S) to the Special tab, usable only while the fighter is **Active**. It counts as the fighter's Interact: one stimm (or the Interact action, or Wild Snake) per activation. Taking it turns the stimm's name green in the wargear list and the action grey; the dose lasts until the end of the battle. **Right-click** the grey action or the stimm's name to end the dose and make the stimm usable again. **Left-click** the stimm's name to dose it by hand, for a fighter that starts the battle with it.
+
+| Stimm | Status | What the card does |
+| --- | --- | --- |
+| Blood Rush | ✅ Card | Regains 1 lost wound. The action is dimmed and refused while no wound is lost. Ending the dose by hand (right click) only re-arms it: the wound stays. |
+| Grace | ✅ Card | +1 I and +1 to every Agility test. As each activation ends (the one it is taken in too, unless the fighter is Out of Action), asks "Moved 3" away?". **X**: an automatic S2, AP -2, Damage 1 hit on the fighter itself: Wound roll, armour or invulnerable save (no cover), then damage and Injury dice. |
+| Hyper | ✅ Card | +2 M, and +3" in all on the Charge action. -1 to hit with every weapon, shown in the Hit column. |
+
+**Skills**
+
+| Skill | Status | What the card does |
+| --- | --- | --- |
+| Acrobatic | 🎲 Table | Resolved on the table. |
+| Deadly Blows | ✅ Card | While the fighter's current Initiative (boosts included) is higher than that of every enemy engaged with it, each close combat attack (fighting back too) re-rolls one Injury dice: an Injury die first, a Serious Injury die only if the enemy is already Seriously Injured. Nothing is re-rolled when an Out of Action die shows. |
+| Let's Dance | ✅ Card | After a Fight action, the next Shoot with a Light ranged profile in that activation is free. A Gunfighter's second weapon can follow it as usual. Also read as "Let´s Dance". |
+| Lightning Reflexes | ✅ Card | 5+ invulnerable save against close combat attacks. Retreat costs F. |
+| Perfect Strike | ✅ Card | In its own activation, left-clicking a melee weapon goes PRI → SEC → PS → PRI (with one melee weapon, PRI → PS → PRI). PS: one attack at WS 2+ (hit modifiers still apply; a natural 1 still fails), and no other weapon attacks in that fight except Additional Attacks. A second Fight (Rain Of Blows) unlocks the other weapons again. Not when fighting back. |
+| Somersault | 🎲 Table | Adds the Somersault (D) action to the Special tab, usable while Active: "Move -> visible Point in 6"". The move itself is made on the table. |
+
+**Chem effects** are written in brackets after a weapon's name in the roster, like accessories ("Needle rifle (Irradiating, Paralysing)"). The card takes them out of the name and writes them after the traits of every profile of that weapon. A chem on a weapon is left out of the wargear list. They start **off** (dark red). **Left-click** one in a profile popup to switch it on (bright green) or off for every profile of that weapon; it stays as set.
+
+| Chem | Kind | Status | What the card does |
+| --- | --- | --- | --- |
+| Hallucinogen | Gaseous ammo | ✅ Card | If Injury dice were rolled for the target from an attack with this weapon (fighting back too), the target takes a Willpower check once the attack is over; on a fail, it gains Insanity. |
+| Lifting | Gaseous ammo | 🎲 Table | Resolved on the table. |
+| Pyrophoric | Gaseous ammo | ✅ Card | The weapon gains Blaze (5+), unless it already has Blaze (5+) or better. |
+| Exploding | Poison | ✅ Card | If the target goes Out of Action to this weapon, once the attack is over the attacker's card asks "Exploding: Select Targets". The fighters selected are hit as by a Blast weapon with S -, AP -, Damage 1, Gas and Toxin (the weapon's own Toxin number; 3+ without one). |
+| Irradiating | Poison | ✅ Card | The weapon gains Rad-Phage. |
+| Paralysing | Poison | ✅ Card | Once the attack is over, the target takes a Toughness check for every successful Wound roll, all thrown at once. If any fails, it is Webbed. |
+
+**Wargear**
+
+| Wargear | Status | What the card does |
+| --- | --- | --- |
+| Auto-Chem | ✅ Card | Every stimm's action (Administer Dose) is a free action (F). |
+| Multi-Harness | ✅ Card | Every profile of a ranged weapon with Light gains Reliable (shown after its traits, clickable like the trait's own). |
+| Servo-Medicae | ✅ Card | See **Gang wargear and mutations**: Auto-Medicate (F) while Active, healing one friend (or itself) who is Active or Suppressed on a passed Int check. |
+
+### House Goliath: Gene-Smithing
+
+Any fighter may have these skills and wargear; they are listed here because they come from the Goliath journal. Gene-smithing comes in the roster's wargear line ("Wargear: Adaptive Biology, Drop rig, Over-Engineered, Stimm-slug stash").
+
+**Gene-smithing**
+
+| Gene-smithing | Status | What the card does |
+| --- | --- | --- |
+| Adaptive Biology | ✅ Card | A failed Strength or Toughness check is re-rolled once: said and shown in orange, then thrown again. Paralysing's Toughness checks too. When a Toxin profile's Wound roll against the fighter succeeds, those dice must be re-rolled once, after any other re-rolls; a die re-rolled already is not re-rolled again ("Adaptive Biology: 2 re-rolled"). |
+| Adaptive Mind | 🗓️ Campaign | Recorded in MundaManager. |
+| Data-Slug Overlay | ✅ Card | The first time the fighter activates in the battle, it takes an Intelligence check; on a fail, it gains Insanity. The name then turns grey. **Right-click** the name to re-arm it (checked again at the next activation); Start Game on the Mundane Controller re-arms it too. |
+| Iron Flesh | 🗓️ Campaign | Recorded in MundaManager. |
+| Over-Engineered | 🗓️ Campaign | Recorded in MundaManager. |
+| Overdeveloped Musculature | 🗓️ Campaign | Recorded in MundaManager. |
+| Redundant Organs | 🗓️ Campaign | Recorded in MundaManager. |
+| Scar Tissue | ✅ Card | The Lethality of every wound the fighter suffers is 1 less, never below 1 ("Scar Tissue: Lethality 1 less", said when it changes the Injury dice). |
+| Stimm Implant | ✅ Card | The Stimm Implant (F) action on the Special tab, in the fighter's own activation, not again while it lasts: +2 S until the end of the round (the name green). When the Mundane Controller starts the next round, it wears off and a D6 is thrown: on 4+ an automatic hit that wounds, S -, AP -, Damage 1, no save of any kind. |
+| Survivor | ✅ Card | In a Recovery test, the worst die (unless every die is an Injury) is said and shown in orange, then thrown again once; the best die is then kept as usual ("Survivor: OOA re-rolled"). |
+
+**Wargear**
+
+| Wargear | Status | What the card does |
+| --- | --- | --- |
+| Chem Slugger | ✅ Card | The Chem Slug (S) action while Active, on the one friend selected (or the fighter itself). That fighter's first action of its next activation costs one less (D becomes S, S becomes F), said when it activates. When that activation ends, a D6: on 1-3 an automatic hit that wounds, S -, AP -, Damage 1, no save. |
+| Medi Skull | ✅ Card | On (green) from the start: Treat Ally and Heal Ally cost F, and the Medicate skill keeps working while the fighter is Injured (at 0 wounds; not when Seriously Injured): Heal Ally stays on the Special tab, and the fighter can heal itself (select it). **Left-click** the name to switch it off (grey) or on again. |
+| Servo-Medicate | ✅ Card | The same as Servo-Medicae (see **Gang wargear and mutations**). |
+
+**Skills**
+
+| Skill | Status | What the card does |
+| --- | --- | --- |
+| Fists Of Steel | 🗓️ Campaign | Recorded in MundaManager. |
+| Ground Pound | ⚠️ Partly | The Shockwave (D) action while Active: a D6 + the fighter's S; on 6 or more, every other Active fighter within 6" (base to base, friend or enemy) is Suppressed. **By hand:** a fighter without a card. |
+| Immovable Object | ✅ Card | The Stand Firm (D) action, in any status: until the fighter's next activation, its armour save is 2 better (not the invulnerable save) and it cannot become Suppressed, except when set by hand ("stands firm" in chat). |
+| Tireless Worker | 🗓️ Campaign | Recorded in MundaManager. |
+| Unleash The Beast | ⚠️ Partly | The Flex (D) action while Engaged: every other fighter within 1" (friend or enemy) takes a Strength check on its own card; each that fails throws a D3 and shows 'Pushed back X"'. **By hand:** moving the models. |
+| Unstoppable Force | ✅ Card | After the Charge action, until the end of that activation, every melee profile gains Knockback (4+), shown bright green after its traits, unless it has Knockback (4+) or better of its own. |
+
+### House Orlock
+
+Any fighter may have these skills and wargear; they are listed here because they come from the Orlock journal. **Legendary Names** come in the roster's skills line ("Skills: Bigman, Iron Hard") but are shown in the **wargear list**, after the wargear, and work like wargear (even at 0 wounds). Each is on (green) from the start: **left-click** the name to switch it off (grey) or on again. A once-per-battle one turns grey once used: **right-click** the name to re-arm it.
+
+**Gang variants**
+
+| Gang | Status | What the card does |
+| --- | --- | --- |
+| Wrecking Crew | ✅ Card | Hit by a Blast weapon fired by a friend (or by itself), the fighter has a 5+ invulnerable save, if that is better ("5+ Inv (Wrecking Crew)"). The gang's type must read "House Orlock: Wrecking Crew". |
+| Outrider Gang | 🎲 Table | Nothing on the card. |
+
+**Legendary Names**
+
+| Legendary Name | Status | What the card does |
+| --- | --- | --- |
+| Bigman | ✅ Card | Cover against an enemy's attack is 1 less: the cover question starts at +0, its bonus shown yellow, and goes up to +1 at most ("Bigman: less cover" in the save roll's brackets). |
+| Bullet Dodger | ✅ Card | Once per battle. Before an enemy's ranged attack at the fighter, its card asks "Use Bullet Dodger?" (the attack waits). Yes: the attacker's successful hit dice are re-rolled once ("Bullet Dodger: re-rolled 5"), and in the fighter's next activation only Move, Dash, Crawl and Retreat can be taken (the rest dimmed). **By hand:** an attacker without a card. |
+| Bullet Lord | ✅ Card | Once per battle. Before a hit roll at Rapid Fire, asks "Use Bullet Lord?". Yes: the lowest Firepower dice counts as 3 hits and also as the Ammo symbol ("Bullet Lord: FP 3"). |
+| Chancer | 🎲 Table | Nothing on the card. |
+| Iron Hard | ✅ Card | The first Serious Injury or Out of Action die of each Injury roll counts as an Injury ("Iron Hard: OOA counts as Inj"). When the fighter goes Out of Action, every gang's Bottle Check on the Mundane Controller is at -2 until the end of the round, shown yellow ("-2 Iron Hard (name)"); two Iron Hard fighters out in one round make it -4, and so on (a fighter counts once a round). |
+| Iron Stare | ✅ Card | Until the fighter is first hit by a ranged attack (the name then grey; **right-click** it to re-arm). An enemy shooting at it (selected, or the nearest) takes a Cool check first; on a fail the attack is wasted: the action is spent, no hit dice are thrown. |
+| Knockout | ✅ Card | A melee weapon's PRI / SEC diamond cycles through KO too (left click while Engaged): one attack with the weapon at the fighter's WS, wounding on 2+ whatever S and T ("Wound Roll: Knockout (2+)"). |
+| One Shot | ✅ Card | Once per battle, for a weapon without Rapid Fire, Blast or Template. Asks "Use One Shot?" before the hit roll; yes: the hit die is a natural 6 ("One Shot: a natural 6"). |
+| Slippery Scummer | ✅ Card | The fighter's first Retreat of the battle costs F, later ones D. Desperate Escape always succeeds: the fighter goes Out Cold, no die thrown. |
+| Too Pretty For Primus | 🗓️ Campaign | Recorded in MundaManager. |
+| True Grit | ✅ Card | Once per battle: the fighter's first Recovery test is an Injury, no dice thrown ("True Grit"). |
+
+**Skills**
+
+| Skill | Status | What the card does |
+| --- | --- | --- |
+| Beast Trainer | ✅ Card | Each of the fighter's pets within its Leash Range of it has +1 A, shown green ("Beast Trainer (Captain)"). See **Pets**. |
+| Bodyguard | ✅ Card | See **Abilities**. |
+| Bring It On! | 🎲 Table | Nothing on the card. |
+| Demolitionist | 🎲 Table | Nothing on the card. |
+| Shotgun Savant | ✅ Card | A weapon with "shotgun" in its name gains Reliable on profiles with an Ammo value or Rapid Fire (shown after its traits). An enemy shot by it gets 1 less from cover, at most +1 (the cover question starts at +0, yellow). |
+| Strong Arm | ✅ Card | Grenades' ranges are 3" longer, shown green in the weapon's popup. |
+| Sucker Punch | ✅ Card | Adds the Sucker Punch weapon (Melee, S, 1 attack, never PRI / SEC). Nothing else can be used after it in that round of combat, and it cannot be used after another weapon. While its popup is open, I shows 10, green. |
+
+**Wargear**
+
+| Wargear | Status | What the card does |
+| --- | --- | --- |
+| Bottle Of Wild Snake | ✅ Card | The Interact: Wild Snake (S) action on the Special tab, while Active or Suppressed, once per battle; it counts as the fighter's Interact for the activation. For the rest of the battle +1 Cl and -1 Wil (the name green). Like an Escher stimm: **right-click** the grey action or the name to end it and re-arm it; **left-click** the name to take it by hand. |
+| Glys Injector | ✅ Card | Asks "Use Glys Injector?" when the fighter activates. Yes: a D3; M is that many inches more until the end of the activation (Mounted fighters too). On a natural 1 (the D6 shows 1) the fighter also takes an automatic hit, S4, AP -, Damage 1 (Wound roll, save, Injury dice), and is Suppressed. |
+| Guard Mastiff | 🗓️ Campaign | Recorded in MundaManager. |
+| Gun Harness | 🗓️ Campaign | Recorded in MundaManager. |
+| Mechanic Kit | ✅ Card | Assisting a Vehicle's Recovery test (a fighter whose type says "Vehicle"), the fighter adds one more Injury dice. |
+| Smoke Launcher | ⚠️ Partly | The Launch Smoke (S) action on the Special tab, while Active or Suppressed, once per battle (grey after; **right-click** it to re-arm). **On the table:** the smoke. |
+| Wheel Scythes | ✅ Card | After the Charge action, +1 A until the end of the activation (the name green). |
